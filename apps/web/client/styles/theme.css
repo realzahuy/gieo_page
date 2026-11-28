@@ -1,0 +1,335 @@
+/*
+ * GIEO Client — Tailwind theme.
+ *
+ * Components are styled with Tailwind utilities written directly in their TSX. This file
+ * only holds what utilities cannot express: design tokens (@theme), the `on-dark` variant,
+ * two layout utilities, keyframes and the attribute-driven motion system.
+ *
+ * Token names are deliberately unique (brand-*, ink, canvas, …) so they never collide with
+ * the variables and classes that Admin/Portal define in app/globals.css.
+ */
+
+@theme {
+  /* Colour — brand */
+  --color-brand-950: #00261f;
+  --color-brand-900: #00332b;
+  --color-brand-800: #005447; /* Deep Green */
+  --color-brand-700: #006a59;
+  --color-brand-600: #007f68; /* Primary Green */
+  --color-brand-400: #70b77e; /* Growth Green */
+  --color-brand-200: #c9e4cf;
+  --color-brand-100: #e3f0e6;
+  --color-brand-50: #f2f7f3; /* Soft Background */
+  --color-gold: #d5b56a; /* accent only */
+  --color-gold-soft: #efe2bf;
+  --color-gold-ink: #5c4612;
+  --color-clay: #b96f4a; /* accent only */
+  --color-clay-soft: #f6e6dd;
+  --color-clay-ink: #8a4628;
+
+  /* Colour — semantic */
+  --color-canvas: #e4ede7; /* page background: tinted so the white header and cards stand out */
+  --color-ink: #0e2a24;
+  --color-ink-soft: #3d544d;
+  --color-ink-muted: #566b64;
+  --color-line: #d3e0d7;
+  --color-line-strong: #b9cdc0;
+  --color-frost: #f4f8f5; /* text on dark surfaces */
+  --color-danger: #b3261e;
+  --color-danger-soft: #fbe9e7;
+  --color-focus: #0b7bd6;
+
+  /* Typography — one family only (Be Vietnam Pro), so CMS content always matches. */
+  --font-gieo: 'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif;
+
+  --text-display: clamp(2.75rem, 1.15rem + 7.2vw, 9rem);
+  --text-display--line-height: 1.18;
+  --text-display--letter-spacing: -0.035em;
+  --text-display--font-weight: 800;
+  --text-h1: clamp(2.25rem, 1.4rem + 3.4vw, 4.5rem);
+  --text-h1--line-height: 1.2;
+  --text-h1--letter-spacing: -0.03em;
+  --text-h1--font-weight: 700;
+  --text-h2: clamp(1.875rem, 1.35rem + 2.2vw, 3.25rem);
+  --text-h2--line-height: 1.24;
+  --text-h2--letter-spacing: -0.03em;
+  --text-h2--font-weight: 600;
+  --text-h3: clamp(1.375rem, 1.15rem + 0.95vw, 2rem);
+  --text-h3--line-height: 1.3;
+  --text-h3--letter-spacing: -0.02em;
+  --text-h3--font-weight: 600;
+  --text-h4: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
+  --text-h4--line-height: 1.3;
+  --text-h4--letter-spacing: -0.01em;
+  --text-h4--font-weight: 600;
+  --text-lead: clamp(1.0625rem, 1rem + 0.4vw, 1.3125rem);
+  --text-lead--line-height: 1.6;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.7;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.55;
+  --text-micro: 0.8125rem;
+  --text-micro--line-height: 1.4;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.4;
+  --text-label--letter-spacing: 0.14em;
+  --text-label--font-weight: 600;
+
+  /* Shape & depth */
+  --radius-tile: 14px;
+  --radius-card: 24px;
+  --radius-panel: 32px;
+  --shadow-hairline: 0 1px 2px rgb(0 51 43 / 6%), 0 2px 8px rgb(0 51 43 / 5%);
+  --shadow-lift: 0 12px 28px -14px rgb(0 51 43 / 30%);
+  --shadow-float: 0 30px 60px -24px rgb(0 51 43 / 38%);
+
+  /* Motion */
+  --ease-gentle: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* `on-dark:` styles an element inside (or on) a `.tone-dark` surface. */
+@custom-variant on-dark (&:where(.tone-dark, .tone-dark *));
+
+@utility shell {
+  width: min(100% - var(--gutter) * 2, 90rem);
+  margin-inline: auto;
+}
+
+@utility shell-narrow {
+  width: min(100% - var(--gutter) * 2, 46rem);
+  margin-inline: auto;
+}
+
+/* Scroll-driven effects: `animation-timeline` must follow the `animation` shorthand. */
+@utility scroll-parallax {
+  @supports (animation-timeline: scroll()) {
+    animation: drift linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 100vh;
+  }
+}
+
+@utility view-float {
+  @supports (animation-timeline: view()) {
+    animation: float-y linear both;
+    animation-timeline: view();
+    animation-range: entry 0% exit 100%;
+  }
+}
+
+@utility scroll-progress {
+  display: none;
+
+  @supports (animation-timeline: scroll()) {
+    display: block;
+    transform-origin: left;
+    animation: grow-x linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+@layer base {
+  .site {
+    --gutter: clamp(1rem, 0.4rem + 3vw, 3rem);
+    --header-h: clamp(4rem, 3.6rem + 1vw, 4.5rem);
+    --header-offset: calc(var(--header-h) + 1.5rem);
+  }
+
+  html:has(.site) {
+    scroll-padding-top: var(--header-offset, 6rem);
+  }
+
+  .site :where(h1, h2, h3, h4) {
+    text-wrap: balance;
+  }
+
+  .site :where(p) {
+    text-wrap: pretty;
+  }
+
+  .site ::selection {
+    background: var(--color-brand-400);
+    color: var(--color-brand-900);
+  }
+
+  .site :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+}
+
+/* Keyframes (used through `animate-[name_…]` utilities and the motion rules below) */
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 1.75rem, 0);
+  }
+}
+
+/* Scroll entrances keep content fully visible at the viewport edge. */
+@keyframes enter-scroll {
+  from {
+    transform: translate3d(0, 0.5rem, 0);
+  }
+}
+
+@keyframes enter-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes enter-mask {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes enter-word {
+  from {
+    transform: translate3d(0, 110%, 0);
+  }
+}
+
+@keyframes line-rise {
+  from {
+    transform: translate3d(0, 105%, 0);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes breathe {
+  from {
+    transform: scale(0.94) rotate(0deg);
+  }
+  to {
+    transform: scale(1.04) rotate(12deg);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 0.45rem transparent;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes scan {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes drift {
+  to {
+    transform: translate3d(0, 18vh, 0) scale(1.06);
+  }
+}
+
+@keyframes float-y {
+  from {
+    translate: 0 3rem;
+  }
+  to {
+    translate: 0 -3rem;
+  }
+}
+
+/*
+ * Motion system — pure CSS, no JavaScript and no DOM mutation.
+ * `data-reveal` (up | fade | mask | words): a gentle scroll-linked rise; content stays visible.
+ * `data-animate` (up | fade | mask | words): load-time entrance for above-the-fold content.
+ * `--i` staggers siblings; TextReveal sets `--w` per word.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .site [data-animate] {
+    animation: enter-up 900ms var(--ease-gentle) both;
+    animation-delay: calc(120ms + var(--i, 0) * 70ms);
+  }
+
+  .site [data-animate='fade'] {
+    animation-name: enter-fade;
+  }
+
+  .site [data-animate='mask'] {
+    animation: enter-mask 1400ms var(--ease-gentle) both;
+    animation-delay: calc(200ms + var(--i, 0) * 70ms);
+  }
+
+  .site [data-animate='words'] {
+    animation: none;
+  }
+
+  .site [data-animate='words'] [data-word] {
+    animation: enter-word 900ms var(--ease-gentle) both;
+    animation-delay: calc(100ms + var(--w, 0) * 55ms);
+  }
+
+  @supports (animation-timeline: view()) {
+    .site [data-reveal] {
+      animation: enter-scroll linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 15%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site *,
+  .site *::before,
+  .site *::after {
+    animation: none !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

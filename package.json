@@ -1,0 +1,38 @@
+{
+  "name": "gieo-platform",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build": "pnpm --filter @gieo/database build && pnpm --filter @gieo/api build && pnpm --filter @gieo/web build",
+    "dev": "node ./scripts/dev.mjs",
+    "dev:api": "pnpm --filter @gieo/api dev",
+    "dev:web": "pnpm --filter @gieo/web dev",
+    "db:migrate": "pnpm --filter @gieo/database migrate",
+    "db:seed": "pnpm --filter @gieo/database seed",
+    "db:studio": "pnpm --filter @gieo/database studio",
+    "format": "pnpm --filter @gieo/database format && prettier . --write",
+    "format:check": "prettier . --check",
+    "lint": "pnpm --filter @gieo/api lint && pnpm --filter @gieo/web lint",
+    "typecheck": "pnpm --filter @gieo/database typecheck && pnpm --filter @gieo/api typecheck && pnpm --filter @gieo/web typecheck && tsc -p tsconfig.tools.json",
+    "test": "pnpm --filter @gieo/api test && pnpm --filter @gieo/web test",
+    "test:e2e": "cross-env PLAYWRIGHT_BROWSERS_PATH=.runtime/ms-playwright playwright test",
+    "prepare": "node ./scripts/verify-local-paths.mjs",
+    "db:validate": "pnpm --filter @gieo/database validate",
+    "db:check": "node ./scripts/check-database.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.11.0",
+    "@playwright/test": "^1.58.2",
+    "@types/node": "^24.10.1",
+    "cross-env": "^10.1.0",
+    "dotenv": "^17.2.3",
+    "prettier": "3.10.1",
+    "prettier-plugin-tailwindcss": "^0.7.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

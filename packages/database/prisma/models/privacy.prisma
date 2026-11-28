@@ -1,0 +1,35 @@
+enum PrivacyRequestType {
+  ACCESS
+  CORRECTION
+  EXPORT
+  DELETION
+}
+
+model Consent {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @db.Uuid
+  memberId      String?   @db.Uuid
+  type          String
+  policyVersion String
+  purpose       String    @db.Text
+  grantedAt     DateTime  @default(now())
+  revokedAt     DateTime?
+  user          User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  member        Member?   @relation(fields: [memberId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, type, policyVersion])
+}
+
+model PrivacyRequest {
+  id          String             @id @default(uuid()) @db.Uuid
+  userId      String             @db.Uuid
+  type        PrivacyRequestType
+  status      RequestStatus      @default(PENDING)
+  note        String?            @db.Text
+  processedAt DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  user        User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status])
+}

@@ -1,0 +1,140 @@
+enum ProjectStatus {
+  PLANNED
+  ACTIVE
+  COMPLETED
+  PAUSED
+}
+
+enum ApplicationStatus {
+  PENDING
+  NEEDS_INFO
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+model Project {
+  id               String               @id @default(uuid()) @db.Uuid
+  code             String               @unique
+  slug             String
+  locale           Locale               @default(VI)
+  translationKey   String
+  name             String
+  summary          String               @db.Text
+  content          String               @db.Text
+  field            String?
+  status           ProjectStatus        @default(PLANNED)
+  publishStatus    PublishStatus        @default(DRAFT)
+  roleOfGieo       String?
+  coverImageUrl    String?
+  startsAt         DateTime?
+  endsAt           DateTime?
+  featured         Boolean              @default(false)
+  registrationOpen Boolean              @default(false)
+  seoTitle         String?
+  seoDescription   String?              @db.Text
+  version          Int                  @default(1)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  milestones       ProjectMilestone[]
+  metrics          ProjectMetric[]
+  members          ProjectMember[]
+  applications     ProjectApplication[]
+  tasks            ProjectTask[]
+  partners         ProjectPartner[]
+  posts            ProjectPost[]
+  events           Event[]
+  contributions    Contribution[]
+
+  @@unique([slug, locale])
+  @@index([publishStatus, featured])
+  @@index([status])
+}
+
+model ProjectMilestone {
+  id          String    @id @default(uuid()) @db.Uuid
+  projectId   String    @db.Uuid
+  title       String
+  description String?   @db.Text
+  dueAt       DateTime?
+  completedAt DateTime?
+  verifiedBy  String?
+  verifiedAt  DateTime?
+  sortOrder   Int       @default(0)
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model ProjectMetric {
+  id          String    @id @default(uuid()) @db.Uuid
+  projectId   String    @db.Uuid
+  name        String
+  unit        String
+  targetValue Decimal?  @db.Decimal(14, 2)
+  actualValue Decimal?  @db.Decimal(14, 2)
+  source      String?
+  verifiedAt  DateTime?
+  updatedAt   DateTime  @updatedAt
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model ProjectMember {
+  projectId String  @db.Uuid
+  memberId  String  @db.Uuid
+  role      String
+  isPublic  Boolean @default(false)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  member    Member  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, memberId])
+}
+
+model ProjectApplication {
+  id           String            @id @default(uuid()) @db.Uuid
+  projectId    String            @db.Uuid
+  memberId     String            @db.Uuid
+  motivation   String            @db.Text
+  status       ApplicationStatus @default(PENDING)
+  reviewNote   String?           @db.Text
+  reviewedById String?           @db.Uuid
+  reviewedAt   DateTime?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  project      Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  member       Member            @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  reviewedBy   User?             @relation("ProjectApplicationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([projectId, memberId])
+}
+
+model ProjectTask {
+  id          String    @id @default(uuid()) @db.Uuid
+  projectId   String    @db.Uuid
+  memberId    String?   @db.Uuid
+  title       String
+  description String?   @db.Text
+  status      String    @default("TODO")
+  dueAt       DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  member      Member?   @relation(fields: [memberId], references: [id], onDelete: SetNull)
+}
+
+model ProjectPartner {
+  projectId String  @db.Uuid
+  partnerId String  @db.Uuid
+  role      String?
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  partner   Partner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, partnerId])
+}
+
+model ProjectPost {
+  projectId String  @db.Uuid
+  postId    String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  post      Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, postId])
+}

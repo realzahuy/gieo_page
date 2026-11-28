@@ -1,0 +1,55 @@
+# Dependencies and builds
+node_modules/
+**/node_modules/
+**/dist/
+**/.next/
+**/coverage/
+**/generated/
+
+# Local runtime and verification output
+.runtime/
+.artifacts/
+playwright-report/
+test-results/
+
+# Secrets and local configuration
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+*.log
+
+**/.next-e2e/
+
+**/.next-build-check/
+
+# Local documentation
+/docs/
+
+# Word documents
+*.docx
+
+# Retired embedded PostgreSQL launchers
+/scripts/postgres.ts
+/scripts/start-postgres.ps1
+
+# Local database data and exports
+/backups/
+/database-backups/
+*.dump
+*.backup
+*.sql
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+
+# Keep application database definitions and versioned migrations
+!/packages/database/prisma/seed.ts
+!/packages/database/prisma/schema.prisma
+!/packages/database/prisma/models/
+!/packages/database/prisma/migrations/**/migration.sql

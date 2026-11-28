@@ -1,0 +1,61 @@
+model EmailTemplate {
+  code      String   @id
+  name      String
+  subject   String
+  bodyText  String   @db.Text
+  variables Json     @default("[]")
+  isActive  Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+model EmailLog {
+  id        String    @id @default(uuid()) @db.Uuid
+  toEmail   String
+  subject   String
+  bodyText  String    @db.Text
+  status    String
+  error     String?   @db.Text
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([toEmail, createdAt])
+}
+
+model Outbox {
+  id          String    @id @default(uuid()) @db.Uuid
+  type        String
+  payload     Json
+  status      String    @default("PENDING")
+  attempts    Int       @default(0)
+  availableAt DateTime  @default(now())
+  lastError   String?   @db.Text
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([status, availableAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  resource   String
+  resourceId String?
+  scope      String?
+  before     Json?
+  after      Json?
+  ip         String?
+  userAgent  String?
+  requestId  String?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([resource, resourceId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model BusinessCounter {
+  key       String   @id
+  value     BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+}

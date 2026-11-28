@@ -1,0 +1,29 @@
+{
+  "name": "@gieo/database",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "pnpm generate && tsc -p tsconfig.json",
+    "generate": "node scripts/prisma.mjs generate",
+    "migrate": "node scripts/prisma.mjs migrate deploy",
+    "migrate:dev": "node scripts/prisma.mjs migrate dev",
+    "seed": "tsx prisma/seed.ts",
+    "studio": "node scripts/prisma.mjs studio",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "format": "node scripts/prisma.mjs format",
+    "validate": "node scripts/prisma.mjs validate"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "argon2": "^0.44.0",
+    "dotenv": "^17.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "prisma": "6.19.3",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

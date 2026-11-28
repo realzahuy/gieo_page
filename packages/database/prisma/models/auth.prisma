@@ -1,0 +1,67 @@
+enum TokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+model User {
+  id                     String               @id @default(uuid()) @db.Uuid
+  email                  String               @unique
+  passwordHash           String
+  fullName               String
+  phone                  String?
+  isActive               Boolean              @default(true)
+  emailVerifiedAt        DateTime?
+  authzVersion           Int                  @default(1)
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+  member                 Member?
+  sessions               Session[]
+  tokens                 OneTimeToken[]
+  roles                  UserRole[]
+  posts                  Post[]               @relation("PostAuthor")
+  approvedPosts          Post[]               @relation("PostApprover")
+  postRevisions          PostRevision[]       @relation("PostRevisionCreator")
+  pageRevisions          PageRevision[]       @relation("PageRevisionCreator")
+  approvedMembers        Member[]             @relation("MemberApprover")
+  reviewedProjects       ProjectApplication[] @relation("ProjectApplicationReviewer")
+  confirmedContributions Contribution[]       @relation("ContributionConfirmer")
+  issuedCertificates     Certificate[]        @relation("CertificateIssuer")
+  assignedContacts       Contact[]            @relation("ContactAssignee")
+  uploadedMedia          Media[]
+  notifications          Notification[]
+  auditLogs              AuditLog[]
+  consents               Consent[]
+  privacyRequests        PrivacyRequest[]
+  checkins               EventCheckIn[]
+
+  @@index([isActive])
+}
+
+model Session {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  tokenHash  String    @unique
+  csrfHash   String
+  expiresAt  DateTime
+  lastSeenAt DateTime  @default(now())
+  revokedAt  DateTime?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model OneTimeToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  type       TokenType
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type, expiresAt])
+}

@@ -1,0 +1,52 @@
+enum ContactStatus {
+  NEW
+  IN_PROGRESS
+  RESPONDED
+  CLOSED
+}
+
+model Contact {
+  id           String        @id @default(uuid()) @db.Uuid
+  code         String        @unique
+  fullName     String
+  organization String?
+  email        String
+  phone        String?
+  needType     String
+  message      String        @db.Text
+  status       ContactStatus @default(NEW)
+  assignedToId String?       @db.Uuid
+  internalNote String?       @db.Text
+  respondedAt  DateTime?
+  closedAt     DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  assignedTo   User?         @relation("ContactAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  title     String
+  body      String    @db.Text
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
+model Idea {
+  id          String        @id @default(uuid()) @db.Uuid
+  memberId    String        @db.Uuid
+  title       String
+  description String        @db.Text
+  status      RequestStatus @default(PENDING)
+  response    String?       @db.Text
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  member      Member        @relation(fields: [memberId], references: [id], onDelete: Cascade)
+}
