@@ -1,9 +1,16 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  NotFoundException,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiQuery } from '@nestjs/swagger';
+import { isPageSlug } from '@gieo/database';
 import { Throttle } from '../../common/decorators/throttle.decorator';
-import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { OptionalAuthGuard } from '../../common/guards/auth.guard';
-import type { AuthUser } from '../../common/types/auth.types';
 import { ContactDto, EventRegistrationDto } from './dto/public.dto';
 import { PublicService } from './public.service';
 
@@ -20,8 +27,10 @@ export class PublicController {
   @Get('home') home() {
     return this.service.home();
   }
-  @Get('pages/:key') page(@Param('key') key: string) {
-    return this.service.page(key);
+  @Get('pages/:slug') page(@Param('slug') slug: string) {
+    if (!isPageSlug(slug))
+      throw new NotFoundException({ code: 'PAGE_NOT_FOUND', message: 'Trang không tồn tại.' });
+    return this.service.page(slug);
   }
   @ApiQuery({ name: 'q', required: false, type: String })
   @ApiQuery({
@@ -41,7 +50,6 @@ export class PublicController {
   }
   @ApiQuery({ name: 'q', required: false, type: String })
   @ApiQuery({ name: 'category', required: false, type: String })
-  @ApiQuery({ name: 'project', required: false, type: String })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @Get('posts')
@@ -53,7 +61,6 @@ export class PublicController {
   }
   @ApiQuery({ name: 'q', required: false, type: String })
   @ApiQuery({ name: 'time', required: false, enum: ['upcoming', 'ongoing', 'past'] })
-  @ApiQuery({ name: 'province', required: false, type: String })
   @ApiQuery({ name: 'type', required: false, type: String })
   @ApiQuery({ name: 'project', required: false, type: String })
   @ApiQuery({ name: 'page', required: false, type: Number })
@@ -80,9 +87,6 @@ export class PublicController {
   search(@Query('q') query = '') {
     return this.service.search(query);
   }
-  @Get('verify/:token') verify(@Param('token') token: string) {
-    return this.service.verify(token);
-  }
   @Get('registrations/:id/qr') registrationQr(@Param('id') id: string, @Query('token') token = '') {
     return this.service.registrationQr(id, token);
   }
@@ -94,13 +98,9 @@ export class PublicController {
   }
 
   @Post('events/:slug/register')
-  @UseGuards(OptionalAuthGuard)
+  @Header('Cache-Control', 'no-store')
   @Throttle({ default: { limit: 8, ttl: 60_000 } })
-  registerEvent(
-    @Param('slug') slug: string,
-    @Body() dto: EventRegistrationDto,
-    @CurrentUser() user?: AuthUser,
-  ) {
-    return this.service.registerEvent(slug, dto, user);
+  registerEvent(@Param('slug') slug: string, @Body() dto: EventRegistrationDto) {
+    return this.service.registerEvent(slug, dto);
   }
 }

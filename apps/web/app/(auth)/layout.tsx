@@ -1,61 +1,29 @@
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
-import { getPublicLayout } from '@/lib/layout';
-import { BrandWordmark } from '@/components/brand-wordmark';
-import { HeritageImage } from '@/components/heritage-image';
+import { Logo } from '@/client/components/layout/logo';
 
-export default async function AuthLayout({ children }: { children: React.ReactNode }) {
-  const layout = await getPublicLayout();
+/**
+ * Sign-in, registration and account recovery: one centred card on the site canvas, no
+ * photography. `.site` gives the Client base styles.
+ */
+export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main id="main-content" className="auth-shell">
-      <aside className="auth-story">
-        <HeritageImage image="hoi-an" caption={false} priority />
-        <Link href="/" aria-label="GIEO – Trang chủ">
-          <BrandWordmark light />
+    <div className="site bg-canvas font-gieo text-body text-ink flex min-h-svh flex-col antialiased">
+      <header className="flex items-center justify-between gap-4 px-5 py-5 sm:px-8">
+        <Logo />
+        <Link
+          href="/"
+          className="text-small text-ink-soft hover:text-ink hover:bg-surface inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 font-semibold transition-colors duration-300"
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          Về website
         </Link>
-        <div className="auth-story-copy">
-          <p className="eyebrow">CỘNG ĐỒNG GIEO</p>
-          <h2>{layout.settings.site?.slogan}</h2>
-          <p>
-            Một tài khoản để kết nối những người cùng chung giá trị, theo dõi hành trình và ghi nhận
-            những đóng góp của bạn.
-          </p>
+      </header>
+      <main id="main-content" className="grid flex-1 place-items-center px-5 pb-16 sm:px-8">
+        <div className="rounded-tile border-line bg-surface w-full max-w-[26rem] border p-6 sm:p-8">
+          {children}
         </div>
-        <p className="auth-story-footer">
-          Phố cổ Hội An · Ảnh minh họa di sản
-          <br />
-          <a
-            href="https://commons.wikimedia.org/wiki/File:Street_in_Hoi_An_2.jpg"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Christophe95
-          </a>{' '}
-          ·{' '}
-          <a
-            href="https://creativecommons.org/licenses/by-sa/4.0/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            CC BY-SA 4.0
-          </a>
-        </p>
-      </aside>
-      <section className="auth-main">
-        <header className="auth-topbar">
-          <Link href="/" className="auth-mobile-brand" aria-label="GIEO – Trang chủ">
-            <BrandWordmark descriptor={false} />
-          </Link>
-          <Link href="/" className="auth-back">
-            <ArrowLeft size={15} />
-            Về website
-          </Link>
-        </header>
-        <div className="auth-content">
-          <div className="auth-content-inner">{children}</div>
-        </div>
-        <footer className="auth-bottom">Gieo giá trị – Nối di sản – Kiến tạo tương lai.</footer>
-      </section>
-    </main>
+      </main>
+    </div>
   );
 }

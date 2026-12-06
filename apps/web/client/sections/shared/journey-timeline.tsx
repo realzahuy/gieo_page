@@ -2,14 +2,14 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { cn } from '@gieo/ui';
-import { DrumPattern } from '@/client/components/media/drum-pattern';
 
-export type JourneyStep = { year: string; title: string; description: string };
+export type JourneyStep = { period: string; title: string; description: string };
 
 /**
- * Sticky scrollytelling timeline. The step nearest the viewport centre becomes active;
- * the sticky stage shows its year while a progress rail fills. Without JavaScript (or with
- * reduced motion) it degrades to a readable vertical list.
+ * Vertical timeline: one straight axis links every milestone. On large screens the axis sits
+ * in the centre and steps alternate sides; on small screens it runs down the left edge.
+ * The step nearest the viewport centre becomes active and the axis fills up to it.
+ * Without JavaScript it stays a readable list with the first step highlighted.
  */
 export function JourneyTimeline({ steps, label }: { steps: JourneyStep[]; label: string }) {
   const [active, setActive] = useState(0);
@@ -28,71 +28,71 @@ export function JourneyTimeline({ steps, label }: { steps: JourneyStep[]; label:
     return () => observer.disconnect();
   }, [steps.length]);
 
-  const current = steps[active] ?? steps[0];
-  if (!current) return null;
+  if (!steps.length) return null;
   const progress = steps.length > 1 ? active / (steps.length - 1) : 1;
 
   return (
-    <div
-      className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-x-[clamp(3rem,6vw,7rem)]"
-      style={{ '--progress': progress } as CSSProperties}
-    >
-      <div className="relative hidden lg:block" aria-hidden="true">
-        <div className="bg-brand-800 text-frost sticky top-[calc(50svh-min(19rem,40svh))] grid aspect-square max-h-[80svh] place-content-center place-items-center gap-2 overflow-hidden rounded-full text-center">
-          <DrumPattern className="text-gold/30 ease-gentle absolute inset-[4%] w-[92%] rotate-[calc(var(--progress)*90deg)] transition-[rotate] duration-[1400ms]" />
-          <span
-            key={current.year}
-            className="text-gold relative text-[clamp(3.5rem,2rem+4vw,6rem)] leading-none font-bold tracking-[-0.03em] tabular-nums motion-safe:animate-[rise-in_600ms_var(--ease-gentle)]"
-          >
-            {current.year}
-          </span>
-          <span className="text-h3 relative">{current.title}</span>
-          <span className="text-label text-frost/75 relative">
-            {String(active + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}
-          </span>
-        </div>
+    <div className="relative" style={{ '--progress': progress } as CSSProperties}>
+      {/* The axis: a faint full-length track with a filled segment up to the active step. */}
+      <div
+        className="on-dark:bg-white/15 bg-line absolute inset-y-3 left-[0.55rem] w-0.5 lg:left-1/2 lg:-translate-x-1/2"
+        aria-hidden="true"
+      >
+        <div className="bg-brand-600 on-dark:bg-gold ease-gentle h-[calc(var(--progress)*100%)] w-full transition-[height] duration-900" />
       </div>
 
-      <ol
-        className="on-dark:before:bg-[linear-gradient(var(--color-gold),var(--color-gold))_no-repeat_top/100%_calc(var(--progress)*100%),rgb(255_255_255/0.15)] relative grid pl-[clamp(2rem,1.5rem+2vw,3rem)] before:absolute before:inset-y-2.5 before:left-[0.45rem] before:w-0.5 before:bg-[linear-gradient(var(--color-brand-600),var(--color-brand-600))_no-repeat_top/100%_calc(var(--progress)*100%),var(--color-line)] before:transition-[background-size] before:duration-900"
-        aria-label={label}
-      >
+      <ol className="relative grid gap-[clamp(1.5rem,1rem+2vw,3rem)]" aria-label={label}>
         {steps.map((step, index) => {
           const isActive = index === active;
           const reached = index <= active;
+          const right = index % 2 === 1;
           return (
             <li
-              key={step.year}
+              key={step.period}
               ref={(node) => {
                 refs.current[index] = node;
               }}
               data-step={index}
-              className="relative grid gap-2 py-6 lg:min-h-[clamp(12rem,28svh,18rem)] lg:content-center"
+              className="relative grid pl-[clamp(2.25rem,1.8rem+1.5vw,3rem)] lg:grid-cols-2 lg:pl-0"
             >
               <span
                 className={cn(
-                  'ease-gentle absolute top-[1.85rem] -left-[clamp(2rem,1.5rem+2vw,3rem)] size-[1.1rem] rounded-full border-2 transition-[border-color,background-color,scale] duration-500 lg:top-1/2 lg:-mt-[0.55rem]',
+                  'ease-gentle absolute top-1.5 left-0 size-[1.2rem] rounded-full border-2 transition-[border-color,background-color,scale] duration-500 lg:left-1/2 lg:-translate-x-1/2',
                   reached
                     ? 'border-brand-600 bg-brand-600 on-dark:border-gold on-dark:bg-gold'
-                    : 'border-line-strong bg-white',
-                  isActive && 'scale-115 shadow-[0_0_0_6px_rgb(0_127_104/0.16)]',
+                    : 'border-line-strong on-dark:border-white/40 on-dark:bg-brand-900 bg-white',
+                  isActive && 'scale-125 shadow-[0_0_0_6px_rgb(0_127_104/0.18)]',
                 )}
                 aria-hidden="true"
               />
-              <p className="text-brand-800 on-dark:text-gold text-[clamp(1.5rem,1.2rem+1.2vw,2.25rem)] leading-[1.1] font-bold tabular-nums">
-                {step.year}
-              </p>
-              <h3
+              <div
                 className={cn(
-                  'text-h3 transition-colors duration-500',
-                  isActive && 'text-brand-600 on-dark:text-gold',
+                  'grid gap-2',
+                  right
+                    ? 'lg:col-start-2 lg:pl-[clamp(2.5rem,4vw,4.5rem)]'
+                    : 'lg:pr-[clamp(2.5rem,4vw,4.5rem)] lg:text-right',
                 )}
               >
-                {step.title}
-              </h3>
-              <p className="text-lead text-ink-muted on-dark:text-frost/75 max-w-[44ch]">
-                {step.description}
-              </p>
+                <p className="text-brand-800 on-dark:text-gold text-[clamp(1.5rem,1.2rem+1.2vw,2.25rem)] leading-[1.1] font-bold tabular-nums">
+                  {step.period}
+                </p>
+                <h3
+                  className={cn(
+                    'text-h3 transition-colors duration-500',
+                    isActive && 'text-brand-600 on-dark:text-gold',
+                  )}
+                >
+                  {step.title}
+                </h3>
+                <p
+                  className={cn(
+                    'text-lead text-ink-muted on-dark:text-frost/75 max-w-[44ch]',
+                    !right && 'lg:ml-auto',
+                  )}
+                >
+                  {step.description}
+                </p>
+              </div>
             </li>
           );
         })}

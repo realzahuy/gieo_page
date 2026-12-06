@@ -28,7 +28,8 @@
   --color-clay-ink: #8a4628;
 
   /* Colour — semantic */
-  --color-canvas: #e4ede7; /* page background: tinted so the white header and cards stand out */
+  --color-surface: #ffffff; /* cards and panels; Admin redefines it for dark mode */
+  --color-canvas: #dde5e0; /* the one page background: grey-green, dark enough for the white header and cards to stand out */
   --color-ink: #0e2a24;
   --color-ink-soft: #3d544d;
   --color-ink-muted: #566b64;
@@ -92,13 +93,77 @@
 @custom-variant on-dark (&:where(.tone-dark, .tone-dark *));
 
 @utility shell {
-  width: min(100% - var(--gutter) * 2, 90rem);
+  width: min(100% - var(--gutter) * 2, 80rem);
   margin-inline: auto;
 }
 
 @utility shell-narrow {
   width: min(100% - var(--gutter) * 2, 46rem);
   margin-inline: auto;
+}
+
+/* Thin brand-green scrollbar for popovers and panels (no arrow buttons, transparent track). */
+@utility scrollbar-brand {
+  /* Chromium/Safari. Standard scrollbar-* properties are kept out of these engines:
+     Chrome ignores ::-webkit-scrollbar (and draws arrow buttons) once they are set. */
+  /* 10px gutter with a 3px transparent border: the visible thumb is 4px wide and sits
+     inset from the card edge instead of touching it. */
+  &::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  &::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+    margin-block: 0.75rem;
+  }
+  &::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 9999px;
+    background: var(--color-brand-400) padding-box;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--color-brand-600) padding-box;
+  }
+  /* Firefox only. */
+  @supports (-moz-appearance: none) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-brand-400) transparent;
+  }
+}
+
+/* The page scrollbar uses the same brand style as scrollable panels. */
+@layer base {
+  html::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  html::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  html::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  html::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 9999px;
+    background: var(--color-brand-400) padding-box;
+  }
+  html::-webkit-scrollbar-thumb:hover {
+    background: var(--color-brand-600) padding-box;
+  }
+  @supports (-moz-appearance: none) {
+    html {
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-brand-400) transparent;
+    }
+  }
 }
 
 /* Scroll-driven effects: `animation-timeline` must follow the `animation` shorthand. */
@@ -131,12 +196,14 @@
 
 @layer base {
   .site {
-    --gutter: clamp(1rem, 0.4rem + 3vw, 3rem);
+    --gutter: clamp(1.5rem, 0.5rem + 8vw, 10rem);
     --header-h: clamp(4rem, 3.6rem + 1vw, 4.5rem);
     --header-offset: calc(var(--header-h) + 1.5rem);
   }
 
   html:has(.site) {
+    /* Also paints the reserved scrollbar gutter, so it blends with the page. */
+    background: var(--color-canvas);
     scroll-padding-top: var(--header-offset, 6rem);
   }
 

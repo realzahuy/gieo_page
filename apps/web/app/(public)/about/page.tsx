@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { CmsPageView } from '@/client/sections/page/cms-page';
-import { getLayout, getPage } from '@/client/services/public-api';
+import { AboutView } from '@/client/sections/page/cms-page';
+import { getPage } from '@/client/services/public-api';
 import { cmsMetadata } from '@/client/lib/seo';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -8,11 +8,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AboutPage() {
-  const [page, layout] = await Promise.all([getPage('about'), getLayout()]);
-  return (
-    <CmsPageView
-      page={page}
-      registrationOpen={layout.settings.membership?.registrationOpen === true}
-    />
-  );
+  const [page, home] = await Promise.all([getPage('about'), getPage('home')]);
+  return <AboutView page={page} pillars={home.props.pillars.items} />;
 }

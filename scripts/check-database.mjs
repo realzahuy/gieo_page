@@ -19,23 +19,27 @@ export async function checkDatabase() {
   if (!['postgres:', 'postgresql:'].includes(url.protocol)) {
     throw new Error('DATABASE_URL must use the postgresql:// protocol.');
   }
-  const { PrismaClient } = databaseRequire('@prisma/client');
-  const client = new PrismaClient({ datasources: { db: { url: value } }, log: [] });
+  const { Client } = databaseRequire('pg');
+  const client = new Client({
+    connectionString: value,
+    connectionTimeoutMillis: Number(url.searchParams.get('connect_timeout') ?? 5) * 1_000,
+  });
   const location = url.hostname + ':' + (url.port || '5432') + url.pathname;
   try {
-    await client.$queryRawUnsafe('SELECT 1');
+    await client.connect();
+    await client.query('SELECT 1');
     console.log('[db] Connected to PostgreSQL at ' + location + '.');
   } catch (error) {
-    const code = error.errorCode ?? error.code;
+    const code = error.code;
     const reason =
-      code === 'P1000'
+      code === '28P01' || code === '28000'
         ? 'Check the database username and password.'
-        : code === 'P1003'
+        : code === '3D000'
           ? 'Create the database before running migrations.'
           : 'Check that the PostgreSQL service is running and DATABASE_URL is correct.';
     throw new Error('Cannot connect to PostgreSQL at ' + location + '. ' + reason);
   } finally {
-    await client.$disconnect();
+    await client.end();
   }
 }
 

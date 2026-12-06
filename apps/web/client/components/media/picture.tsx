@@ -1,20 +1,15 @@
 import Image from 'next/image';
+import { shouldUseOriginalImage } from '@/lib/media-url';
 import type { CSSProperties } from 'react';
 import { cn } from '@gieo/ui';
-import { heritageImages, type HeritageImageKey } from '@/lib/heritage';
 
-/**
- * Responsive photograph. CMS/API media (`src`) wins; otherwise a licensed heritage photo
- * is used and labelled as illustrative so it is never mistaken for GIEO documentation.
- */
+/** Responsive photograph from a URL stored in the CMS. */
 export function Picture({
   src,
-  fallback,
   alt,
   sizes = '(min-width: 64rem) 50vw, 100vw',
   ratio,
   priority = false,
-  caption = 'credit',
   zoom = false,
   fill = false,
   reveal = false,
@@ -23,12 +18,10 @@ export function Picture({
   style,
 }: {
   src?: string | null | undefined;
-  fallback?: HeritageImageKey | undefined;
   alt?: string | undefined;
   sizes?: string | undefined;
   ratio?: string | undefined;
   priority?: boolean | undefined;
-  caption?: 'credit' | 'none' | undefined;
   /** Scale the photo slowly while the closest `group/card` ancestor is hovered or focused. */
   zoom?: boolean | undefined;
   /** Absolutely cover the nearest positioned ancestor (backgrounds, panels). */
@@ -39,10 +32,6 @@ export function Picture({
   imageClassName?: string | undefined;
   style?: CSSProperties | undefined;
 }) {
-  const asset = fallback ? heritageImages[fallback] : undefined;
-  const source = src || asset?.src;
-  const isIllustrative = !src && Boolean(asset);
-
   return (
     <figure
       className={cn(
@@ -54,10 +43,10 @@ export function Picture({
       data-reveal={reveal === true ? 'mask' : undefined}
       data-animate={reveal === 'load' ? 'mask' : undefined}
     >
-      {source ? (
+      {src ? (
         <Image
-          src={source}
-          alt={alt ?? asset?.alt ?? ''}
+          src={src}
+          alt={alt ?? ''}
           fill
           sizes={sizes}
           priority={priority}
@@ -66,7 +55,7 @@ export function Picture({
             zoom && 'group-hover/card:scale-[1.04] group-focus-visible/card:scale-[1.04]',
             imageClassName,
           )}
-          unoptimized={Boolean(src && !src.startsWith('/'))}
+          unoptimized={shouldUseOriginalImage(src)}
         />
       ) : (
         <div
@@ -74,11 +63,6 @@ export function Picture({
           aria-hidden="true"
         />
       )}
-      {caption === 'credit' && isIllustrative && asset ? (
-        <figcaption className="bg-brand-900/70 text-frost absolute right-3 bottom-3 z-1 rounded-full px-2.5 py-1 text-xs leading-tight backdrop-blur-sm">
-          {asset.title} · Ảnh minh họa
-        </figcaption>
-      ) : null}
     </figure>
   );
 }

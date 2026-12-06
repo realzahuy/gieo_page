@@ -1,5 +1,5 @@
-import { Search } from 'lucide-react';
 import type { SearchResults } from '@/client/types/content';
+import { LiveSearch } from '@/client/components/navigation/live-search';
 import { EventCard } from '@/client/components/cards/event-card';
 import { PostCard } from '@/client/components/cards/post-card';
 import { ProjectCard } from '@/client/components/cards/project-card';
@@ -26,48 +26,29 @@ export function SearchView({ query, results }: { query: string; results: SearchR
       <PageIntro
         eyebrow="Tìm kiếm"
         title={query ? `Kết quả cho “${query}”` : 'Bạn đang tìm điều gì?'}
-        lead="Khám phá những hành trình, câu chuyện và điểm hẹn cộng đồng đã được công bố."
         breadcrumb={[{ label: 'Tìm kiếm' }]}
         meta={
-          <form
-            className="text-ink shadow-hairline flex w-[min(100%,44rem)] items-center gap-3 rounded-full border border-white bg-white py-1.5 pr-1.5 pl-5 transition-shadow duration-300 focus-within:shadow-[0_0_0_4px_rgb(112_183_126/0.45)]"
-            role="search"
-            action="/search"
-          >
-            <Search size={20} aria-hidden="true" className="text-brand-600" />
-            <input
-              type="search"
-              name="q"
-              defaultValue={query}
+          // With a query the header search is enough; the big bar only shows on the blank page.
+          query ? null : (
+            <LiveSearch
+              query={query}
+              params={query ? `q=${encodeURIComponent(query)}` : ''}
               placeholder="Dự án, bài viết, sự kiện…"
-              aria-label="Từ khóa tìm kiếm"
-              minLength={2}
-              className="placeholder:text-ink-muted min-h-12 min-w-0 flex-1 bg-transparent text-[1.0625rem] outline-none"
+              label="Từ khóa tìm kiếm"
+              iconSize={20}
+              className="text-ink shadow-hairline flex w-[min(100%,44rem)] items-center gap-3 rounded-full border border-white bg-white py-1.5 pr-3 pl-5 transition-shadow duration-300 focus-within:shadow-[0_0_0_4px_rgb(112_183_126/0.45)]"
+              inputClassName="min-h-12 text-[1.0625rem]"
             />
-            <button
-              type="submit"
-              className="bg-brand-600 hover:bg-brand-900 min-h-12 rounded-full px-6 font-semibold whitespace-nowrap text-white transition-colors duration-500"
-            >
-              Tìm kiếm
-            </button>
-          </form>
+          )
         }
       />
-      <Section tone="paper" spacing="tight">
+      <Section spacing="tight">
         <div className="shell">
           {!results ? (
-            <EmptyState
-              size="compact"
-              kicker="Gợi ý"
-              title="Nhập ít nhất hai ký tự để bắt đầu"
-              description="Kết quả chỉ gồm nội dung đã được xuất bản và được phép công khai."
-            />
+            <EmptyState title="Nhập từ khóa để tìm kiếm." />
           ) : total === 0 ? (
             <EmptyState
-              size="compact"
-              kicker="Không có kết quả"
-              title={`Không tìm thấy “${query}”`}
-              description="Hãy thử từ khóa ngắn hơn hoặc khám phá theo danh mục."
+              title={`Không tìm thấy “${query}”.`}
               action={
                 <>
                   <LinkButton href="/projects" variant="secondary">

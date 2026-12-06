@@ -9,9 +9,19 @@ export class ApiError extends Error {
   }
 }
 
-export const apiOrigin = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
+/** Where the server reaches the API directly. */
+const internalApiOrigin = (
+  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1'
+).replace(/\/+$/u, '');
+
+/**
+ * Browser-facing API base. Next proxies it to the API (see `rewrites` in next.config.ts), so the
+ * browser talks to one origin: cookies stay first-party and the site works behind a tunnel.
+ */
+export const apiOrigin = '/api/v1';
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const base = typeof window === 'undefined' ? internalApiOrigin : apiOrigin;
   const headers = new Headers(init.headers);
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type'))
     headers.set('Content-Type', 'application/json');
@@ -22,7 +32,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       ?.split('=')[1];
     if (csrf) headers.set('X-CSRF-Token', decodeURIComponent(csrf));
   }
-  const response = await fetch(`${apiOrigin}${path}`, { ...init, headers, credentials: 'include' });
+  const response = await fetch(`${base}${path}`, { ...init, headers, credentials: 'include' });
   const contentType = response.headers.get('content-type') ?? '';
   const data = contentType.includes('application/json')
     ? await response.json()
@@ -44,7 +54,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export async function serverApi<T>(path: string, cookieHeader = ''): Promise<T> {
-  const response = await fetch(`${apiOrigin}${path}`, {
+  const response = await fetch(`${internalApiOrigin}${path}`, {
     cache: 'no-store',
     headers: cookieHeader ? { Cookie: cookieHeader } : {},
   });

@@ -5,21 +5,116 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PublishStatus } from '@gieo/database';
+import { isPageSlug, pagePropsJsonSchema, parsePageProps, Prisma } from '@gieo/database';
+import { isUUID } from 'class-validator';
 import sanitizeHtml from 'sanitize-html';
-import { AuditService } from '../../common/services/audit.service';
 import { PolicyService } from '../../common/services/policy.service';
 import type { AuthUser } from '../../common/types/auth.types';
+import { stripTags } from '../../common/utils/strip-tags';
 import { PrismaService } from '../../prisma/prisma.service';
+import { MediaService } from '../media/media.service';
 import { resourceRegistry, type ResourceDefinition } from './resource-registry';
+
+/**
+ * Article HTML from the admin editor (news, projects, events). The public site renders it as
+ * is, so only formatting survives: no scripts or event handlers, and only the styles listed
+ * below (alignment, colours, font size, widths), each checked against a pattern.
+ */
+const align = { 'text-align': [/^(left|right|center|justify)$/] };
+/** Paragraphs and headings: alignment, line spacing and space before/after from the editor. */
+const block = {
+  ...align,
+  'line-height': [/^(1|1\.15|1\.5|2|2\.5|3)$/],
+  'margin-top': [/^(0|1em)$/],
+  'margin-bottom': [/^(0|1em)$/],
+};
+const px = [/^\d{1,4}(\.\d+)?px$/];
+/** Table cells keep their colour; tables and columns keep the widths set in the editor or Word. */
+const cell = { ...align, 'background-color': [/^#[0-9a-f]{6}$/i] };
+/** Text colour, highlight and size from the editor's toolbar. */
+const colour = [/^#[0-9a-f]{3,8}$/i, /^rgba?\(\s*[\d.]+%?\s*(,\s*[\d.]+%?\s*){2,3}\)$/i];
+const textStyle = {
+  color: colour,
+  'background-color': colour,
+  'font-size': [/^\d{1,2}(\.\d+)?(px|em|rem)$/],
+};
+const contentHtml: sanitizeHtml.IOptions = {
+  allowedTags: [
+    'p',
+    'br',
+    'strong',
+    'b',
+    'em',
+    'i',
+    'u',
+    's',
+    'ul',
+    'ol',
+    'li',
+    'h2',
+    'h3',
+    'h4',
+    'blockquote',
+    'hr',
+    'a',
+    'span',
+    'mark',
+    'sub',
+    'sup',
+    'img',
+    'table',
+    'colgroup',
+    'col',
+    'thead',
+    'tbody',
+    'tr',
+    'th',
+    'td',
+  ],
+  allowedAttributes: {
+    a: ['href', 'title', 'rel', 'target'],
+    img: ['src', 'alt', 'title', 'width', 'height', 'data-image-wrap'],
+    span: ['style'],
+    mark: ['style', 'data-color'],
+    p: ['style'],
+    h2: ['style'],
+    h3: ['style'],
+    h4: ['style'],
+    table: ['style'],
+    col: ['style'],
+    th: ['colspan', 'rowspan', 'colwidth', 'style'],
+    td: ['colspan', 'rowspan', 'colwidth', 'style'],
+  },
+  allowedStyles: {
+    p: block,
+    h2: block,
+    h3: block,
+    h4: block,
+    th: cell,
+    td: cell,
+    span: textStyle,
+    mark: { ...textStyle, color: [...colour, /^inherit$/] },
+    table: { width: px, 'min-width': px },
+    col: { width: px, 'min-width': px },
+  },
+  allowedSchemes: ['http', 'https', 'mailto'],
+  allowedSchemesByTag: { img: ['http', 'https'] },
+  allowProtocolRelative: false,
+};
 
 type Delegate = {
   findMany(args: unknown): Promise<any[]>;
   findUnique(args: unknown): Promise<any>;
   count(args: unknown): Promise<number>;
   create(args: unknown): Promise<any>;
+  deleteMany(args: unknown): Promise<{ count: number }>;
   update(args: unknown): Promise<any>;
-  updateMany(args: unknown): Promise<{ count: number }>;
+};
+
+const categoryResources: Record<string, string> = {
+  posts: 'news-categories',
+  projects: 'project-categories',
+  events: 'event-categories',
 };
 
 @Injectable()
@@ -27,7 +122,7 @@ export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly policy: PolicyService,
-    private readonly audit: AuditService,
+    private readonly media: MediaService,
   ) {}
 
   schema(resource: string, user: AuthUser) {
@@ -40,7 +135,7 @@ export class AdminService {
       searchFields: definition.searchFields,
       fields: definition.fields,
       noCreate: definition.noCreate,
-      readOnly: definition.readOnly,
+      readOnly: definition.readOnly || !user.permissions.has(definition.write),
     };
   }
 
@@ -48,7 +143,8 @@ export class AdminService {
     const definition = this.definition(resource);
     this.authorize(user, definition.read);
     const page = Math.max(1, Number(query['page']) || 1);
-    const limit = Math.min(100, Math.max(1, Number(query['limit']) || 25));
+    const defaultLimit = definition.defaultPageSize ?? 25;
+    const limit = Math.min(100, Math.max(1, Number(query['limit']) || defaultLimit));
     const search = (query['q'] ?? '').trim().slice(0, 100);
     let scopeWhere = {};
     if (definition.scope) {
@@ -74,6 +170,7 @@ export class AdminService {
         skip: (page - 1) * limit,
         take: limit,
         orderBy: this.order(definition),
+        ...(resource === 'projects' ? { include: { category: { select: { name: true } } } } : {}),
       }),
       delegate.count({ where }),
     ]);
@@ -110,23 +207,20 @@ export class AdminService {
       });
     }
     const data = this.sanitize(definition, body, true);
-    if (resource === 'posts') data['authorId'] = user.id;
     delete data.version;
-    await this.validateSpecialRules(resource, user, { authorId: data['authorId'] }, data);
-    const item = await this.delegate(definition).create({ data });
-    await this.audit.record({
-      actorId: user.id,
-      action: `${resource}.create`,
-      resource,
-      resourceId: String(item[definition.idField ?? 'id']),
-    });
-    return item;
+    await this.validateSpecialRules(resource, {}, data);
+    return this.delegate(definition).create({ data });
   }
 
   async update(resource: string, id: string, user: AuthUser, body: Record<string, unknown>) {
     const definition = this.definition(resource);
     this.authorize(user, definition.write);
     if (definition.readOnly) throw new ForbiddenException();
+    if (definition.noUpdate)
+      throw new ForbiddenException({
+        code: 'UPDATE_DISABLED',
+        message: 'Mục này không hỗ trợ chỉnh sửa.',
+      });
     if (definition.scope) this.policy.assertScope(user, definition.write, definition.scope, id);
     const delegate = this.delegate(definition);
     const idField = definition.idField ?? 'id';
@@ -136,7 +230,8 @@ export class AdminService {
     });
     if (!before) throw new NotFoundException();
     const data = this.sanitize(definition, body, false);
-    await this.validateSpecialRules(resource, user, before, data);
+    await this.validateSpecialRules(resource, before, data);
+    const where: Record<string, unknown> = { [idField]: id };
     const versioned = definition.fields.some((field) => field.key === 'version');
     if (versioned) {
       if (body['version'] !== before.version)
@@ -145,56 +240,78 @@ export class AdminService {
           message: 'Nội dung đã được người khác cập nhật. Vui lòng tải lại.',
         });
       data['version'] = { increment: 1 };
-      if (resource === 'posts') {
-        await this.prisma.postRevision.create({
-          data: {
-            postId: id,
-            title: before.title,
-            sapo: before.sapo,
-            content: before.content,
-            version: before.version,
-            createdById: user.id,
-          },
-        });
-      }
-      if (resource === 'pages') {
-        const snapshot = { ...before };
-        delete snapshot.revisions;
-        await this.prisma.pageRevision.create({
-          data: {
-            pageId: id,
-            version: before.version,
-            snapshot,
-            status: before.status,
-            createdById: user.id,
-          },
-        });
-      }
-      const result = await delegate.updateMany({ where: { id, version: before.version }, data });
-      if (!result.count)
-        throw new ConflictException({ code: 'VERSION_CONFLICT', message: 'Nội dung đã thay đổi.' });
-    } else {
-      await delegate.update({ where: { [idField]: id }, data });
+      where.version = before.version;
     }
-    await this.audit.record({
-      actorId: user.id,
-      action: `${resource}.update`,
-      resource,
-      resourceId: id,
-      after: this.auditData(data),
-    });
-    return this.get(resource, id, user);
+
+    try {
+      await delegate.update({ where, data });
+    } catch (error) {
+      if (
+        versioned &&
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new ConflictException({
+          code: 'VERSION_CONFLICT',
+          message: 'Nội dung đã thay đổi. Vui lòng tải lại.',
+        });
+      }
+      throw error;
+    }
+    const after = await this.get(resource, id, user);
+    // A replaced or cleared image is deleted from storage once nothing else uses it.
+    await this.media.releaseRemoved(before, after);
+    return after;
+  }
+
+  async delete(resource: string, id: string, user: AuthUser) {
+    const definition = this.definition(resource);
+    this.authorize(user, definition.write);
+    const relation = definition.deleteIfUnused;
+    if (!relation || definition.readOnly)
+      throw new ForbiddenException({
+        code: 'DELETE_DISABLED',
+        message: 'Mục này không hỗ trợ xóa trực tiếp.',
+      });
+
+    const inUse = () =>
+      new ConflictException({
+        code: 'CATEGORY_IN_USE',
+        message:
+          'Thể loại đang được sử dụng. Hãy đổi thể loại của các nội dung liên quan trước khi xóa.',
+      });
+    const where = { [definition.idField ?? 'id']: id };
+
+    try {
+      await this.prisma.$transaction(async (transaction) => {
+        const delegate = this.delegate(definition, transaction);
+        const { count } = await delegate.deleteMany({
+          where: { ...where, [relation]: { none: {} } },
+        });
+        if (!count && (await delegate.count({ where }))) throw inUse();
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003')
+        throw inUse();
+      throw error;
+    }
+    return { deleted: true };
   }
 
   private definition(resource: string) {
-    const definition = resourceRegistry[resource];
+    const definition = Object.hasOwn(resourceRegistry, resource)
+      ? resourceRegistry[resource]
+      : undefined;
     if (!definition)
       throw new NotFoundException({ code: 'RESOURCE_NOT_FOUND', message: 'Module không tồn tại.' });
     return definition;
   }
 
-  private delegate(definition: ResourceDefinition): Delegate {
-    return (this.prisma as unknown as Record<string, Delegate>)[definition.model]!;
+  private delegate(
+    definition: ResourceDefinition,
+    client: Prisma.TransactionClient = this.prisma,
+  ): Delegate {
+    return (client as unknown as Record<string, Delegate>)[definition.model]!;
   }
 
   private authorize(user: AuthUser, permission: string) {
@@ -206,40 +323,23 @@ export class AdminService {
   }
 
   private order(definition: ResourceDefinition) {
-    if (['partner', 'category', 'memberGroup'].includes(definition.model))
-      return { sortOrder: 'asc' };
-    if (definition.model === 'navigationItem') return [{ location: 'asc' }, { sortOrder: 'asc' }];
-    if (definition.model === 'setting') return { key: 'asc' };
+    if (definition.model === 'memberGroup') return { sortOrder: 'asc' };
+    if (definition.model === 'partner') return { name: 'asc' };
     if (definition.model === 'emailTemplate') return { code: 'asc' };
-    if (definition.model === 'chapter') return { name: 'asc' };
-    if (
-      definition.model === 'media' ||
-      definition.model === 'internalDocument' ||
-      definition.model === 'contact' ||
-      definition.model === 'idea' ||
-      definition.model === 'certificateTemplate' ||
-      definition.model === 'seoRedirect'
-    )
-      return { createdAt: 'desc' };
+    if (definition.model.endsWith('Category')) return { name: 'asc' };
+    if (definition.model === 'contact') return { createdAt: 'desc' };
+    if (['project', 'news', 'event'].includes(definition.model))
+      return [{ updatedAt: 'desc' }, { id: 'asc' }];
     return { updatedAt: 'desc' };
   }
 
   private include(definition: ResourceDefinition): Record<string, unknown> | undefined {
     const includes: Record<string, Record<string, unknown>> = {
-      page: {
-        sections: { orderBy: { sortOrder: 'asc' } },
-        revisions: { take: 10, orderBy: { createdAt: 'desc' } },
-      },
-      post: {
-        revisions: { take: 10, orderBy: { createdAt: 'desc' } },
-        categories: { include: { category: true } },
-        tags: { include: { tag: true } },
+      news: {
+        category: true,
       },
       project: {
-        milestones: { orderBy: { sortOrder: 'asc' } },
-        metrics: true,
-        members: { include: { member: { include: { user: { select: { fullName: true } } } } } },
-        partners: { include: { partner: true } },
+        category: true,
       },
       event: {
         category: true,
@@ -250,9 +350,6 @@ export class AdminService {
           omit: { tokenHash: true, tokenCiphertext: true },
         },
       },
-      internalDocument: { media: true },
-      contact: { assignedTo: { select: { id: true, fullName: true, email: true } } },
-      idea: { member: { include: { user: { select: { fullName: true, email: true } } } } },
     };
     return includes[definition.model];
   }
@@ -264,6 +361,7 @@ export class AdminService {
   ) {
     const data: Record<string, any> = {};
     for (const field of definition.fields) {
+      if (field.readOnly) continue;
       const value = body[field.key];
       if (value === undefined) {
         if (creating && field.required && field.key !== 'version')
@@ -325,7 +423,7 @@ export class AdminService {
             code: 'FIELD_INVALID',
             message: `${field.label} phải là chuỗi.`,
           });
-        if (value.length > 100_000)
+        if (value.length > (field.key === 'content' ? 500_000 : 100_000))
           throw new BadRequestException({
             code: 'FIELD_TOO_LONG',
             message: `${field.label} quá dài.`,
@@ -335,84 +433,60 @@ export class AdminService {
             code: 'FIELD_INVALID',
             message: `${field.label} không hợp lệ.`,
           });
-        data[field.key] =
-          field.key === 'content'
-            ? sanitizeHtml(value, {
-                allowedTags: [
-                  'p',
-                  'br',
-                  'strong',
-                  'em',
-                  'ul',
-                  'ol',
-                  'li',
-                  'h2',
-                  'h3',
-                  'blockquote',
-                  'a',
-                ],
-                allowedAttributes: { a: ['href', 'title', 'rel'] },
-                allowedSchemes: ['http', 'https', 'mailto'],
-              })
-            : value.trim();
+        data[field.key] = field.key === 'content' ? sanitizeHtml(value, contentHtml) : value.trim();
       }
     }
     return data;
   }
 
-  private async validateSpecialRules(
-    resource: string,
-    user: AuthUser,
-    before: any,
-    data: Record<string, any>,
-  ) {
+  private async validateCategories(resource: string, data: Record<string, unknown>) {
+    const invalid = () =>
+      new BadRequestException({
+        code: 'CATEGORY_INVALID',
+        message: 'Danh mục không hợp lệ hoặc không còn tồn tại.',
+      });
+    if (resource.endsWith('-categories') && data['name'] === '') throw invalid();
+
+    const categoryId = data['categoryId'];
+    const categoryResource = categoryResources[resource];
+    if (categoryId == null || !categoryResource) return;
+    if (typeof categoryId !== 'string' || !isUUID(categoryId)) throw invalid();
+    const found = await this.delegate(this.definition(categoryResource)).findUnique({
+      where: { id: categoryId },
+      select: { id: true },
+    });
+    if (!found) throw invalid();
+  }
+
+  private async validateSpecialRules(resource: string, before: any, data: Record<string, any>) {
+    await this.validateCategories(resource, data);
     const next = { ...before, ...data };
-    const publicationField =
-      resource === 'projects' || resource === 'events' ? 'publishStatus' : 'status';
-    const publishPermissions: Record<string, string> = {
-      pages: 'page.publish',
-      projects: 'project.publish',
-      posts: 'post.publish',
-      events: 'event.publish',
-    };
-    if (
-      publishPermissions[resource] &&
-      next[publicationField] === PublishStatus.PUBLISHED &&
-      before[publicationField] !== PublishStatus.PUBLISHED
-    ) {
-      this.authorize(user, publishPermissions[resource]);
-      if (resource === 'projects' && !next.roleOfGieo)
+    if (resource === 'pages' && data['props'] !== undefined) {
+      const slug = String(before.slug);
+      if (!isPageSlug(slug))
         throw new BadRequestException({
-          code: 'PUBLICATION_BLOCKED',
-          message: 'Cần xác nhận vai trò của GIEO trước khi xuất bản dự án.',
+          code: 'PAGE_UNKNOWN',
+          message: `Trang "${slug}" không có hợp đồng props.`,
         });
-      if (resource === 'posts') {
-        if (!next.sapo || !next.content)
+      const parsed = parsePageProps(slug, this.sanitizeJson(data['props']));
+      if (!parsed.success)
+        throw new BadRequestException({
+          code: 'PROPS_INVALID',
+          message: `Nội dung chưa hợp lệ (${parsed.issues.length} lỗi).`,
+          issues: parsed.issues,
+        });
+      if ('featuredPostId' in parsed.data && parsed.data.featuredPostId) {
+        const post = await this.prisma.news.findUnique({
+          where: { id: parsed.data.featuredPostId },
+          select: { id: true },
+        });
+        if (!post)
           throw new BadRequestException({
-            code: 'PUBLICATION_BLOCKED',
-            message: 'Bài viết cần sapo và nội dung hoàn chỉnh.',
-          });
-        if (before.authorId === user.id)
-          throw new ForbiddenException({
-            code: 'SELF_APPROVAL_DENIED',
-            message: 'Biên tập viên không được tự duyệt bài của mình.',
+            code: 'FEATURED_POST_NOT_FOUND',
+            message: 'Bài viết nổi bật không còn tồn tại.',
           });
       }
-      if (resource === 'events' && (!next.startsAt || !next.venue || !next.summary))
-        throw new BadRequestException({
-          code: 'PUBLICATION_BLOCKED',
-          message: 'Sự kiện cần lịch, địa điểm và mô tả được xác nhận.',
-        });
-      if (resource === 'pages' && ['privacy', 'terms', 'rules'].includes(before.key)) {
-        const incomplete = before.sections?.some((section: any) => !section.content?.body?.trim());
-        if (incomplete)
-          throw new BadRequestException({
-            code: 'PUBLICATION_BLOCKED',
-            message: 'Nội dung pháp lý chưa được hoàn thiện.',
-          });
-      }
-      if (!next.publishedAt && ['pages', 'posts'].includes(resource))
-        data['publishedAt'] = next.scheduledFor ?? new Date();
+      data['props'] = parsed.data;
     }
     if (
       resource === 'events' &&
@@ -424,155 +498,23 @@ export class AdminService {
         code: 'DATE_INVALID',
         message: 'Thời điểm kết thúc phải sau thởi điểm bắt đầu.',
       });
-    if (
-      resource === 'partners' &&
-      next.isPublished &&
-      (!next.cooperationConfirmed || !next.usageAllowed)
-    )
-      throw new BadRequestException({
-        code: 'PUBLICATION_BLOCKED',
-        message: 'Cần xác nhận phối hợp và quyền sử dụng logo.',
-      });
-    if (
-      resource === 'certificate-templates' &&
-      next.isActive &&
-      (!next.signerName || !next.content)
-    )
-      throw new BadRequestException({
-        code: 'TEMPLATE_INCOMPLETE',
-        message: 'Mẫu chứng nhận cần nội dung và người ký được xác nhận.',
-      });
-    if (
-      resource === 'seo-redirects' &&
-      (!String(next.fromPath).startsWith('/') ||
-        !String(next.toPath).startsWith('/') ||
-        next.fromPath === next.toPath)
-    )
-      throw new BadRequestException({
-        code: 'REDIRECT_INVALID',
-        message: 'Redirect phải nội bộ và không được tự trỏ về chính nó.',
-      });
-    if (resource === 'settings' && before.key === 'theme') {
-      const colors = [
-        'primary',
-        'primaryDark',
-        'sprout',
-        'surface',
-        'white',
-        'ink',
-        'muted',
-        'border',
-      ];
-      if (colors.some((key) => !/^#[0-9A-Fa-f]{6}$/u.test(next.value[key])))
-        throw new BadRequestException({
-          code: 'THEME_INVALID',
-          message: 'Màu theme phải dùng mã hex 6 ký tự.',
-        });
-      if (
-        next.value.controlRadius > 8 ||
-        next.value.cardRadius > 16 ||
-        next.value.contentWidth < 1200 ||
-        next.value.contentWidth > 1280
-      )
-        throw new BadRequestException({
-          code: 'THEME_INVALID',
-          message: 'Radius hoặc content width vượt quy chuẩn.',
-        });
-    }
-    if (resource === 'settings' && before.key === 'membership') {
-      if (next.value.registrationOpen && !next.value.privacyPolicyVersion)
-        throw new BadRequestException({
-          code: 'POLICY_REQUIRED',
-          message: 'Cần phiên bản chính sách trước khi mở đăng ký.',
-        });
-      if (next.value.registrationOpen) {
-        const legalPages = await this.prisma.page.count({
-          where: { key: { in: ['privacy', 'rules'] }, status: PublishStatus.PUBLISHED },
-        });
-        if (legalPages !== 2)
-          throw new BadRequestException({
-            code: 'LEGAL_REVIEW_REQUIRED',
-            message: 'Chính sách bảo mật và quy chế phải được xuất bản trước.',
-          });
-      }
-    }
-    if (resource === 'library') {
-      const permission = await this.prisma.permission.count({ where: { code: next.permission } });
-      if (!permission)
-        throw new BadRequestException({
-          code: 'PERMISSION_INVALID',
-          message: 'Quyền truy cập tài liệu không tồn tại.',
-        });
-    }
-    if (resource === 'media' && next.visibility === 'PUBLIC' && !next.usageRights)
-      throw new BadRequestException({
-        code: 'MEDIA_RIGHTS_REQUIRED',
-        message: 'Cần ghi nhận quyền sử dụng trước khi công khai media.',
-      });
   }
 
-  async updatePageSection(
-    pageId: string,
-    sectionId: string,
-    user: AuthUser,
-    body: Record<string, unknown>,
-  ) {
-    this.authorize(user, 'page.edit');
-    const section = await this.prisma.pageSection.findFirst({
-      where: { id: sectionId, pageId },
-      include: { page: { include: { sections: true } } },
-    });
-    if (!section) throw new NotFoundException();
-    if (body['pageVersion'] !== section.page.version)
-      throw new ConflictException({ code: 'VERSION_CONFLICT', message: 'Trang đã thay đổi.' });
-    const data: Record<string, any> = {};
-    for (const key of ['eyebrow', 'title', 'mediaUrl', 'ctaLabel', 'ctaHref'] as const) {
-      if (body[key] !== undefined)
-        data[key] =
-          typeof body[key] === 'string' ? sanitizeHtml(body[key], { allowedTags: [] }) : null;
-    }
-    if (body['content'] !== undefined) data['content'] = this.sanitizeJson(body['content']);
-    if (body['sortOrder'] !== undefined)
-      data['sortOrder'] = Math.max(0, Number(body['sortOrder']) || 0);
-    if (body['isVisible'] !== undefined) data['isVisible'] = body['isVisible'] === true;
-    await this.prisma.$transaction(async (transaction) => {
-      await transaction.pageRevision.create({
-        data: {
-          pageId,
-          version: section.page.version,
-          snapshot: section.page,
-          status: section.page.status,
-          createdById: user.id,
-        },
-      });
-      const updated = await transaction.page.updateMany({
-        where: { id: pageId, version: section.page.version },
-        data: { version: { increment: 1 } },
-      });
-      if (!updated.count)
-        throw new ConflictException({ code: 'VERSION_CONFLICT', message: 'Trang đã thay đổi.' });
-      await transaction.pageSection.update({ where: { id: sectionId }, data });
-    });
-    await this.audit.record({
-      actorId: user.id,
-      action: 'page.section.update',
-      resource: 'page',
-      resourceId: pageId,
-    });
-    return this.prisma.pageSection.findUnique({ where: { id: sectionId } });
+  /** JSON Schema of a page's `props`, i.e. the input/output contract of that page. */
+  pageContract(slug: string, user: AuthUser) {
+    this.authorize(user, 'page.read');
+    if (!isPageSlug(slug))
+      throw new NotFoundException({ code: 'PAGE_NOT_FOUND', message: 'Trang không tồn tại.' });
+    return pagePropsJsonSchema(slug);
   }
 
   private sanitizeJson(value: unknown): any {
-    if (typeof value === 'string') return sanitizeHtml(value, { allowedTags: [] });
+    if (typeof value === 'string') return stripTags(value);
     if (Array.isArray(value)) return value.map((item) => this.sanitizeJson(item));
     if (value && typeof value === 'object')
       return Object.fromEntries(
         Object.entries(value).map(([key, item]) => [key, this.sanitizeJson(item)]),
       );
     return value;
-  }
-
-  private auditData(data: Record<string, unknown>) {
-    return JSON.parse(JSON.stringify(data));
   }
 }

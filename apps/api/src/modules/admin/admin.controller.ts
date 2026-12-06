@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -16,15 +17,14 @@ import { AuthGuard } from '../../common/guards/auth.guard';
 import type { AuthUser } from '../../common/types/auth.types';
 import { AdminService } from './admin.service';
 import { OperationsService } from './operations.service';
+import { SiteSettingsService } from './site-settings.service';
 import {
-  ApplicationReviewDto,
+  AccountStatusDto,
   AssignRoleDto,
-  CertificateIssueDto,
   CheckinDto,
-  ContributionReviewDto,
-  MemberReviewDto,
-  RevokeDto,
+  CreateAccountDto,
 } from './dto/operations.dto';
+import { AccountsService } from './accounts.service';
 
 @Controller('admin')
 @UseGuards(AuthGuard)
@@ -32,27 +32,29 @@ export class AdminController {
   constructor(
     private readonly service: AdminService,
     private readonly operations: OperationsService,
+    private readonly site: SiteSettingsService,
+    private readonly accounts: AccountsService,
   ) {}
+
+  @Get('site-settings') siteSettings(@CurrentUser() user: AuthUser) {
+    return this.site.get(user);
+  }
+  @Patch('site-settings') updateSiteSettings(
+    @CurrentUser() user: AuthUser,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.site.update(user, body);
+  }
 
   @Get('dashboard') dashboard(@CurrentUser() user: AuthUser) {
     return this.operations.dashboard(user);
   }
-  @Get('members') members(@CurrentUser() user: AuthUser, @Query() query: Record<string, string>) {
-    return this.operations.members(user, query);
-  }
-  @Patch('members/:id/review') reviewMember(
-    @Param('id') id: string,
+  @Get('events/:eventId/registrations') registrations(
+    @Param('eventId') eventId: string,
     @CurrentUser() user: AuthUser,
-    @Body() dto: MemberReviewDto,
+    @Query() query: Record<string, string>,
   ) {
-    return this.operations.reviewMember(id, user, dto);
-  }
-  @Patch('applications/:id/review') reviewApplication(
-    @Param('id') id: string,
-    @CurrentUser() user: AuthUser,
-    @Body() dto: ApplicationReviewDto,
-  ) {
-    return this.operations.reviewApplication(id, user, dto);
+    return this.operations.registrations(eventId, user, query);
   }
   @Post('events/:eventId/checkin') checkin(
     @Param('eventId') eventId: string,
@@ -61,49 +63,45 @@ export class AdminController {
   ) {
     return this.operations.checkin(eventId, user, dto);
   }
-  @Get('contributions') contributions(@CurrentUser() user: AuthUser) {
-    return this.operations.contributions(user);
-  }
-  @Patch('contributions/:id/review') reviewContribution(
-    @Param('id') id: string,
+  @Get('access/users') accessUsers(
     @CurrentUser() user: AuthUser,
-    @Body() dto: ContributionReviewDto,
+    @Query() query: Record<string, string>,
   ) {
-    return this.operations.reviewContribution(id, user, dto);
+    return this.operations.accessUsers(user, query);
   }
-  @Get('certificates') certificates(@CurrentUser() user: AuthUser) {
-    return this.operations.certificates(user);
-  }
-  @Post('certificates/issue') issueCertificate(
+  @Get('access/roles') accessRoles(
     @CurrentUser() user: AuthUser,
-    @Body() dto: CertificateIssueDto,
+    @Query() query: Record<string, string>,
   ) {
-    return this.operations.issueCertificate(user, dto);
-  }
-  @Patch('certificates/:id/revoke') revokeCertificate(
-    @Param('id') id: string,
-    @CurrentUser() user: AuthUser,
-    @Body() dto: RevokeDto,
-  ) {
-    return this.operations.revokeCertificate(id, user, dto.reason);
-  }
-  @Get('access') access(@CurrentUser() user: AuthUser) {
-    return this.operations.access(user);
+    return this.operations.accessRoles(user, query);
   }
   @Post('access/assign') assignRole(@CurrentUser() user: AuthUser, @Body() dto: AssignRoleDto) {
     return this.operations.assignRole(user, dto);
+  }
+  @Post('access/users') createAccount(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: CreateAccountDto,
+  ) {
+    return this.accounts.create(user, dto);
+  }
+  @Post('access/users/:id/invite') resendInvite(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.accounts.resendInvite(user, id);
+  }
+  @Patch('access/users/:id/status') setAccountStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+    @Body() dto: AccountStatusDto,
+  ) {
+    return this.accounts.setActive(user, id, dto.isActive);
   }
   @Delete('access/assignments/:id') revokeRole(
     @Param('id') id: string,
     @CurrentUser() user: AuthUser,
   ) {
     return this.operations.revokeRole(id, user);
-  }
-  @Get('audit') audit(@CurrentUser() user: AuthUser) {
-    return this.operations.auditLogs(user);
-  }
-  @Get('email') email(@CurrentUser() user: AuthUser) {
-    return this.operations.email(user);
   }
   @Get('reports') reports(@CurrentUser() user: AuthUser) {
     return this.operations.reports(user);
@@ -118,13 +116,11 @@ export class AdminController {
       .set('Content-Disposition', 'attachment; filename="gieo-members.csv"')
       .send(csv);
   }
-  @Patch('pages/:pageId/sections/:sectionId') updateSection(
-    @Param('pageId') pageId: string,
-    @Param('sectionId') sectionId: string,
+  @Get('pages/:slug/contract') pageContract(
+    @Param('slug') slug: string,
     @CurrentUser() user: AuthUser,
-    @Body() body: Record<string, unknown>,
   ) {
-    return this.service.updatePageSection(pageId, sectionId, user, body);
+    return this.service.pageContract(slug, user);
   }
   @Get('schema/:resource') schema(
     @Param('resource') resource: string,
@@ -152,6 +148,13 @@ export class AdminController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.service.get(resource, id, user);
+  }
+  @Delete(':resource/:id') delete(
+    @Param('resource') resource: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.service.delete(resource, id, user);
   }
   @Patch(':resource/:id') update(
     @Param('resource') resource: string,

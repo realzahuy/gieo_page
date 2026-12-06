@@ -5,7 +5,7 @@ import { PageIntro } from '@/client/components/layout/page-intro';
 import { Section, SectionHeader } from '@/client/components/layout/section';
 import { Tag } from '@/client/components/ui/tag';
 import { Article } from '@/client/features/news/article';
-import { getPost } from '@/client/services/public-api';
+import { getLayout, getPost } from '@/client/services/public-api';
 import { readingMinutes } from '@/client/lib/dates';
 import { absoluteUrl, entityMetadata, jsonLd } from '@/client/lib/seo';
 import { formatDate } from '@/lib/format';
@@ -15,8 +15,8 @@ type Params = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const post = await getPost((await params).slug);
   return entityMetadata({
-    title: post.seoTitle ?? post.title,
-    description: post.seoDescription ?? post.sapo,
+    title: post.title,
+    description: post.sapo,
     path: `/news/${post.slug}`,
     image: post.coverImageUrl,
     type: 'article',
@@ -24,9 +24,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function PostDetailPage({ params }: Params) {
-  const post = await getPost((await params).slug);
+  const { slug } = await params;
+  const [post, { site }] = await Promise.all([getPost(slug), getLayout()]);
+  const logo = site.logoLight || site.logoDark;
   const path = `/news/${post.slug}`;
-  const category = post.categories[0]?.category.name ?? 'Tin tức & Dấu ấn';
 
   return (
     <main id="main-content">
@@ -36,33 +37,26 @@ export default async function PostDetailPage({ params }: Params) {
           '@type': 'Article',
           headline: post.title,
           description: post.sapo,
-          datePublished: post.publishedAt ?? undefined,
+          datePublished: post.publishedAt,
           dateModified: post.updatedAt,
-          author: { '@type': 'Person', name: post.author.fullName },
           publisher: {
             '@type': 'Organization',
-            name: 'GIEO',
-            logo: absoluteUrl('/images/gieo-logo.png'),
+            name: site.name,
+            logo: logo ? absoluteUrl(logo) : undefined,
           },
           image: post.coverImageUrl ? absoluteUrl(post.coverImageUrl) : undefined,
           mainEntityOfPage: absoluteUrl(path),
         })}
       />
       <PageIntro
-        eyebrow={category}
+        eyebrow={post.category.name}
         title={post.title}
         lead={post.sapo}
         breadcrumb={[{ label: 'Tin tức', href: '/news' }, { label: post.title }]}
         meta={
           <>
-            {post.categories.map((entry) => (
-              <Tag key={entry.categoryId} tone="light">
-                {entry.category.name}
-              </Tag>
-            ))}
-            <Tag tone="outline">{post.author.fullName}</Tag>
             <Tag tone="outline">
-              <time dateTime={post.publishedAt ?? undefined}>{formatDate(post.publishedAt)}</time>
+              <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
             </Tag>
             <Tag tone="outline">{readingMinutes(post.content)} phút đọc</Tag>
           </>
@@ -72,7 +66,7 @@ export default async function PostDetailPage({ params }: Params) {
       <Article post={post} path={path} />
 
       {post.related.length ? (
-        <Section tone="paper">
+        <Section>
           <div className="shell">
             <SectionHeader
               eyebrow="Đọc tiếp"

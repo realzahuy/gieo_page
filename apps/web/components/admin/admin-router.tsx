@@ -1,114 +1,62 @@
 'use client';
 
-import { Fragment, useState, type ReactNode } from 'react';
-import { AdminHeading } from './admin-ui';
+import { Fragment, type ReactNode } from 'react';
+import { AccountAdmin } from './account-admin';
+import { AccountsAdmin } from './accounts-admin';
 import { adminMetadata, type AdminModule } from './admin-metadata';
-import { DashboardAdmin } from './dashboard-admin';
-import { ResourceAdmin } from './resource-admin';
-import { MembersAdmin } from './members-admin';
-import { ContributionsAdmin } from './contributions-admin';
-import { CertificatesAdmin } from './certificates-admin';
-import { AccessAdmin } from './access-admin';
-import { AuditAdmin, EmailAdmin, ReportsAdmin } from './misc-admin';
 import { CheckinPanel } from './checkin-panel';
-import { MediaUpload } from './media-upload';
+import { DashboardAdmin } from './dashboard-admin';
+import { EventAttendance } from './event-attendance';
+import { ReportsAdmin } from './misc-admin';
+import { PagesAdmin } from './pages-admin';
+import { ResourceAdmin } from './resource-admin';
+import { SettingsAdmin } from './settings-admin';
+import { PageHeader, Tabs } from './ui';
+
+/** Modules that draw their own header (they switch between list and editor views). */
+const selfHeaded = new Set<AdminModule>(['pages', 'settings']);
 
 const moduleViews = {
   dashboard: <DashboardAdmin />,
-  pages: <ResourceAdmin resource="pages" createLabel="Thêm trang" />,
-  members: <MembersAdmin />,
-  projects: <ResourceAdmin resource="projects" createLabel="Thêm dự án" />,
+  pages: <PagesAdmin />,
+  news: <ResourceAdmin resource="posts" title="Bài viết" categoryResource="news-categories" />,
   events: (
-    <div className="space-y-8">
-      <ResourceAdmin resource="events" createLabel="Thêm sự kiện" />
-      <CheckinPanel />
-    </div>
-  ),
-  news: (
     <Tabs
       tabs={[
-        ['Bài viết', <ResourceAdmin key="posts" resource="posts" createLabel="Thêm bài viết" />],
-        ['Chuyên mục', <ResourceAdmin key="categories" resource="categories" />],
+        [
+          'Sự kiện',
+          <ResourceAdmin
+            key="events"
+            resource="events"
+            title="Sự kiện"
+            categoryResource="event-categories"
+          />,
+        ],
+        ['Người đăng ký', <EventAttendance key="registered" mode="registered" />],
+        ['Người tham gia', <EventAttendance key="attended" mode="attended" />],
       ]}
     />
   ),
-  network: (
-    <Tabs
-      tabs={[
-        ['Nhóm thành viên', <ResourceAdmin key="groups" resource="member-groups" />],
-        ['Chapters', <ResourceAdmin key="chapters" resource="chapters" />],
-      ]}
-    />
+  attendance: <CheckinPanel />,
+  projects: (
+    <ResourceAdmin resource="projects" title="Dự án" categoryResource="project-categories" />
   ),
-  partners: <ResourceAdmin resource="partners" createLabel="Thêm đối tác" />,
-  contributions: <ContributionsAdmin />,
-  certificates: (
-    <Tabs
-      tabs={[
-        ['Chứng nhận đã cấp', <CertificatesAdmin key="certificates" />],
-        ['Mẫu chứng nhận', <ResourceAdmin key="templates" resource="certificate-templates" />],
-      ]}
-    />
-  ),
-  library: (
-    <div className="space-y-8">
-      <MediaUpload />
-      <Tabs
-        tabs={[
-          ['Tài liệu nội bộ', <ResourceAdmin key="library" resource="library" />],
-          ['Media', <ResourceAdmin key="media" resource="media" />],
-        ]}
-      />
-    </div>
-  ),
-  contact: <ResourceAdmin resource="contacts" />,
-  email: (
-    <Tabs
-      tabs={[
-        ['Lịch sử gửi', <EmailAdmin key="logs" />],
-        ['Mẫu email', <ResourceAdmin key="templates" resource="email-templates" />],
-      ]}
-    />
-  ),
+  partners: <ResourceAdmin resource="partners" title="Đối tác" />,
+  network: <ResourceAdmin resource="member-groups" title="Nhóm" />,
+  contact: <ResourceAdmin resource="contacts" title="Liên hệ" />,
+  email: <ResourceAdmin resource="email-templates" title="Mẫu email" />,
   reports: <ReportsAdmin />,
-  seo: (
-    <Tabs
-      tabs={[
-        ['Chuyển hướng', <ResourceAdmin key="redirects" resource="seo-redirects" />],
-        ['Navigation', <ResourceAdmin key="navigation" resource="navigation" />],
-      ]}
-    />
-  ),
-  access: <AccessAdmin />,
-  audit: <AuditAdmin />,
-  settings: <ResourceAdmin resource="settings" />,
+  access: <AccountsAdmin />,
+  settings: <SettingsAdmin />,
+  account: <AccountAdmin />,
 } satisfies Record<AdminModule, ReactNode>;
 
 export function AdminRouter({ module }: { module: AdminModule }) {
+  const { title, description } = adminMetadata[module];
   return (
     <Fragment key={module}>
-      <AdminHeading {...adminMetadata[module]} />
+      {selfHeaded.has(module) ? null : <PageHeader title={title} description={description} />}
       {moduleViews[module]}
     </Fragment>
-  );
-}
-
-function Tabs({ tabs }: { tabs: [label: string, content: ReactNode][] }) {
-  const [active, setActive] = useState(0);
-  return (
-    <div>
-      <div className="hairline mb-6 flex flex-wrap gap-2 border-b">
-        {tabs.map(([label], index) => (
-          <button
-            key={label}
-            onClick={() => setActive(index)}
-            className={`border-b-2 px-4 py-3 text-sm font-medium ${active === index ? 'text-primary border-[var(--gieo-primary)]' : 'text-muted border-transparent'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {tabs[active]?.[1]}
-    </div>
   );
 }

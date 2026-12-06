@@ -1,151 +1,79 @@
 'use client';
 
-import { EmptyState } from '@gieo/ui';
+import { Download } from 'lucide-react';
 import { apiOrigin } from '@/lib/api';
-import { formatDate } from '@/lib/format';
-import { AdminMetric } from './admin-ui';
-import { AdminError, AdminLoading, useAdminData } from './use-admin-data';
+import { optionLabel } from './labels';
+import { Loading, Notice, Panel } from './ui';
+import { useAdminData } from './use-admin-data';
 
-export function AuditAdmin() {
-  const { data, loading, error } = useAdminData<any[]>('/admin/audit');
-  if (loading) return <AdminLoading />;
-  return (
-    <>
-      <AdminError message={error} />
-      {data?.length ? (
-        <div className="hairline overflow-x-auto border bg-white">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Thời gian</th>
-                <th>Người thực hiện</th>
-                <th>Hành động</th>
-                <th>Resource</th>
-                <th>Scope</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((item) => (
-                <tr key={item.id}>
-                  <td>{formatDate(item.createdAt, true)}</td>
-                  <td>{item.actor?.fullName ?? 'Hệ thống'}</td>
-                  <td>
-                    <code>{item.action}</code>
-                  </td>
-                  <td>
-                    {item.resource}
-                    <br />
-                    <span className="text-muted text-xs">{item.resourceId}</span>
-                  </td>
-                  <td>{item.scope ?? '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <EmptyState title="Chưa có nhật ký" />
-      )}
-    </>
-  );
-}
-
-export function EmailAdmin() {
-  const { data, loading, error } = useAdminData<any>('/admin/email');
-  if (loading) return <AdminLoading />;
-  return (
-    <>
-      <AdminError message={error} />
-      <h2 className="mb-4 text-xl font-semibold">Lịch sử gửi gần đây</h2>
-      {data?.logs.length ? (
-        <div className="hairline overflow-x-auto border bg-white">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Thời gian</th>
-                <th>Người nhận</th>
-                <th>Tiêu đề</th>
-                <th>Trạng thái</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.logs.map((item: any) => (
-                <tr key={item.id}>
-                  <td>{formatDate(item.createdAt, true)}</td>
-                  <td>{item.toEmail}</td>
-                  <td>{item.subject}</td>
-                  <td>
-                    {item.status}
-                    {item.error ? (
-                      <span className="block text-xs text-[var(--gieo-danger)]">{item.error}</span>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <EmptyState title="Chưa có email nào được xử lý" />
-      )}
-    </>
-  );
-}
+type Count = { _count: number } & Record<string, string | number>;
 
 export function ReportsAdmin() {
-  const { data, loading, error } = useAdminData<any>('/admin/reports');
-  if (loading) return <AdminLoading />;
+  const { data, loading, error } = useAdminData<{
+    memberCount: number;
+    projectStatuses: Count[];
+    eventCount: number;
+  }>('/admin/reports');
+  if (loading) return <Loading rows={3} />;
+  const sum = (rows: Count[]) => rows.reduce((total, row) => total + row._count, 0);
   return (
-    <>
-      <AdminError message={error} />
+    <div className="grid gap-4">
+      <Notice>{error}</Notice>
       {data ? (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <AdminMetric value={data.approvedHours} label="Giờ đóng góp đã duyệt" />
-            <AdminMetric
-              value={data.memberStatuses.reduce((sum: number, item: any) => sum + item._count, 0)}
-              label="Tổng hồ sơ"
-            />
-            <AdminMetric
-              value={data.projectStatuses.reduce((sum: number, item: any) => sum + item._count, 0)}
-              label="Tổng dự án"
-            />
-            <AdminMetric
-              value={data.eventStatuses.reduce((sum: number, item: any) => sum + item._count, 0)}
-              label="Tổng sự kiện"
-            />
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              ['Thành viên', data.memberCount],
+              ['Dự án', sum(data.projectStatuses)],
+              ['Sự kiện', data.eventCount],
+            ].map(([label, value]) => (
+              <Panel key={label} className="grid gap-4 p-5">
+                <span className="text-small text-ink-soft font-medium">{label}</span>
+                <span className="text-[2.25rem] leading-none font-bold tracking-[-0.03em] tabular-nums">
+                  {Number(value).toLocaleString('vi-VN')}
+                </span>
+              </Panel>
+            ))}
           </div>
-          <div className="mt-8 grid gap-6 lg:grid-cols-3">
-            <StatusTable title="Thành viên" rows={data.memberStatuses} field="status" />
-            <StatusTable title="Dự án" rows={data.projectStatuses} field="status" />
-            <StatusTable title="Sự kiện" rows={data.eventStatuses} field="publishStatus" />
-          </div>
+          <Breakdown title="Dự án" rows={data.projectStatuses} field="status" />
           <a
-            className="ui-button ui-button-secondary mt-8"
             href={`${apiOrigin}/admin/reports/export/members`}
+            className="border-line text-small text-ink hover:border-brand-600 hover:text-brand-800 bg-surface inline-flex min-h-10 w-fit items-center gap-2 rounded-lg border px-4 font-semibold transition-colors duration-300"
           >
-            Xuất danh sách thành viên CSV
+            <Download size={16} aria-hidden="true" />
+            Xuất thành viên (CSV)
           </a>
         </>
       ) : null}
-    </>
+    </div>
   );
 }
 
-function StatusTable({ title, rows, field }: { title: string; rows: any[]; field: string }) {
+function Breakdown({ title, rows, field }: { title: string; rows: Count[]; field: string }) {
+  const total = rows.reduce((sum, row) => sum + row._count, 0) || 1;
   return (
-    <div className="hairline border bg-white p-5">
+    <Panel className="grid content-start gap-3 p-5">
       <h2 className="font-semibold">{title}</h2>
-      <table className="mt-3 w-full text-sm">
-        <tbody>
+      {rows.length ? (
+        <ul className="grid gap-2.5">
           {rows.map((row) => (
-            <tr className="hairline border-t" key={row[field]}>
-              <td className="py-2">{row[field]}</td>
-              <td className="py-2 text-right font-semibold">{row._count}</td>
-            </tr>
+            <li key={String(row[field])} className="grid gap-1">
+              <span className="text-small flex justify-between gap-3">
+                <span className="text-ink-soft">{optionLabel(row[field])}</span>
+                <strong className="tabular-nums">{row._count}</strong>
+              </span>
+              <span className="bg-canvas h-1.5 overflow-hidden rounded-full">
+                <span
+                  className="bg-brand-400 block h-full rounded-full"
+                  style={{ width: `${(row._count / total) * 100}%` }}
+                />
+              </span>
+            </li>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </ul>
+      ) : (
+        <p className="text-small text-ink-muted">Chưa có dữ liệu.</p>
+      )}
+    </Panel>
   );
 }

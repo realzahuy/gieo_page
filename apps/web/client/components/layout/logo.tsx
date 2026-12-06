@@ -1,41 +1,53 @@
-import Image from 'next/image';
+'use client';
+
 import Link from 'next/link';
 import { cn } from '@gieo/ui';
+import { useSiteLogos } from './site-logos';
 
-/**
- * Official GIEO wordmark. Brand rule: always the green artwork; on dark surfaces it sits
- * on a light plate (`plate`) instead of being recoloured.
- */
+/** The logo configured for the current surface, or the site name when no logo is set. */
 export function Logo({
-  name = 'GIEO',
-  plate = false,
+  name,
+  tone = 'light',
   priority = false,
+  linkToHome = true,
   className,
 }: {
   name?: string | undefined;
-  plate?: boolean | undefined;
+  tone?: 'light' | 'dark' | undefined;
   priority?: boolean | undefined;
+  linkToHome?: boolean | undefined;
   className?: string | undefined;
 }) {
-  return (
-    <Link
-      href="/"
-      aria-label={`${name} – Trang chủ`}
-      className={cn(
-        'group/logo inline-flex min-h-11 shrink-0 items-center rounded-lg',
-        plate && 'rounded-tile bg-white px-4 py-3',
-        className,
-      )}
-    >
-      <Image
-        src="/images/gieo-logo.png"
-        alt=""
-        width={869}
-        height={205}
-        priority={priority}
-        sizes="10rem"
-        className="ease-gentle h-auto w-[clamp(5.75rem,5rem+2vw,7.25rem)] transition-transform duration-500 group-hover/logo:scale-[1.03]"
-      />
+  const logos = useSiteLogos();
+  const siteName = name ?? logos.name;
+  const dark = tone === 'dark' ? logos.dark : null;
+  const src = dark ?? logos.light;
+  const plate = tone === 'dark' && Boolean(src) && !dark;
+  const wrapperClassName = cn(
+    'inline-flex min-h-11 shrink-0 items-center rounded-lg',
+    linkToHome && 'group/logo',
+    plate && 'rounded-tile bg-white px-4 py-3',
+    className,
+  );
+  const artworkClassName =
+    'ease-gentle h-auto w-[clamp(5.75rem,5rem+2vw,7.25rem)] transition-transform duration-500 group-hover/logo:scale-[1.03]';
+  const artwork = src ? (
+    // eslint-disable-next-line @next/next/no-img-element -- uploaded logo of unknown size
+    <img
+      src={src}
+      alt={linkToHome ? '' : siteName}
+      fetchPriority={priority ? 'high' : undefined}
+      className={cn(artworkClassName, 'max-h-14 object-contain')}
+    />
+  ) : (
+    <span className="text-lg font-bold">{siteName}</span>
+  );
+
+  return linkToHome ? (
+    <Link href="/" aria-label={`${siteName} – Trang chủ`} className={wrapperClassName}>
+      {artwork}
     </Link>
+  ) : (
+    <span className={wrapperClassName}>{artwork}</span>
   );
 }

@@ -14,6 +14,13 @@ const sharedEnv = {
   API_PORT: '4001',
   NEXT_DIST_DIR: '.next-e2e',
   NEXT_TELEMETRY_DISABLED: '1',
+  MEDIA_STORAGE_DEFAULT: 'r2',
+  MEDIA_S3_STORES: 'r2',
+  MEDIA_R2_ENDPOINT: 'http://127.0.0.1:4002',
+  MEDIA_R2_REGION: 'auto',
+  MEDIA_R2_BUCKET: 'gieo-media-test',
+  MEDIA_R2_ACCESS_KEY_ID: 'local-test',
+  MEDIA_R2_SECRET_ACCESS_KEY: 'local-test',
 };
 
 export default defineConfig({
@@ -34,6 +41,11 @@ export default defineConfig({
   },
   outputDir: '.artifacts/playwright-results',
   webServer: [
+    {
+      command: 'node scripts/test-s3.cjs',
+      url: 'http://127.0.0.1:4002/health',
+      reuseExistingServer: false,
+    },
     {
       command: 'pnpm --filter @gieo/api start',
       url: 'http://127.0.0.1:4001/api/v1/health',

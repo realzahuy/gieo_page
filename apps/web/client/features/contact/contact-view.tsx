@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { Section } from '@/client/components/layout/section';
-import { DrumPattern } from '@/client/components/media/drum-pattern';
 import { Eyebrow } from '@/client/components/ui/eyebrow';
 import { ContactForm } from './contact-form';
 
@@ -22,28 +21,21 @@ const audiences = [
 /** Two-column contact composition: invitation + confirmed channels beside the form. */
 export function ContactView({
   title,
-  needs,
   successMessage,
-  initialNeed,
   contact,
-  privacyHref,
 }: {
   title: string;
-  needs: string[];
   successMessage: string;
-  initialNeed?: string | undefined;
   contact: Record<string, string | null | undefined>;
-  privacyHref?: string | undefined;
 }) {
   const confirmed = channels.filter(({ key }) => typeof contact[key] === 'string' && contact[key]);
   return (
-    <Section tone="paper" spacing="tight">
+    <Section spacing="tight">
       <div className="shell grid gap-[clamp(1rem,0.6rem+1.4vw,2rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
         <aside
           className="tone-dark rounded-panel bg-brand-800 text-frost relative isolate grid content-start gap-5 overflow-hidden p-[clamp(1.75rem,1rem+3vw,3.5rem)] lg:sticky lg:top-[calc(var(--header-offset)+1rem)]"
           data-reveal
         >
-          <DrumPattern className="text-gold/20 absolute -right-32 -bottom-32 -z-10 w-88" />
           <Eyebrow>Kết nối</Eyebrow>
           <p className="text-[clamp(1.375rem,1.1rem+1.1vw,2rem)] leading-[1.35] font-semibold tracking-[-0.015em]">
             Mỗi kết nối là một cơ hội để những giá trị tốt đẹp được{' '}
@@ -96,12 +88,7 @@ export function ContactView({
           <p className="text-ink-muted mb-3">
             Hãy chia sẻ điều bạn quan tâm — GIEO sẽ chuyển lời tới bộ phận phù hợp.
           </p>
-          <ContactForm
-            needs={needs}
-            successMessage={successMessage}
-            initialNeed={initialNeed}
-            privacyHref={privacyHref}
-          />
+          <ContactForm successMessage={successMessage} />
         </div>
       </div>
     </Section>

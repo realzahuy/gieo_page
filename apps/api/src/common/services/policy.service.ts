@@ -18,7 +18,7 @@ export class PolicyService {
       if (!assignment.permissions.includes(permission)) return false;
       if (assignment.scopeType === ScopeType.GLOBAL) return true;
       if (assignment.scopeType !== scopeType || assignment.scopeId !== scopeId) return false;
-      if (scopeType === ScopeType.SELF) return scopeId === user.id || scopeId === user.memberId;
+      if (scopeType === ScopeType.SELF) return scopeId === user.id;
       return true;
     });
   }

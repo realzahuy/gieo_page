@@ -20,34 +20,18 @@ import {
   ChangePasswordDto,
   ForgotPasswordDto,
   LoginDto,
-  RegisterDto,
   ResetPasswordDto,
-  TokenDto,
+  UpdateProfileDto,
 } from './dto/auth.dto';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
-  @Post('register')
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  register(@Body() dto: RegisterDto) {
-    return this.auth.register(dto);
-  }
-
-  @Post('verify-email')
-  verifyEmail(@Body() dto: TokenDto) {
-    return this.auth.verifyEmail(dto);
-  }
-
   @Post('login')
   @Throttle({ default: { limit: 8, ttl: 60_000 } })
-  login(
-    @Body() dto: LoginDto,
-    @Res({ passthrough: true }) response: Response,
-    @Req() request: AuthenticatedRequest,
-  ) {
-    return this.auth.login(dto, response, request.ip, request.get('user-agent'));
+  login(@Body() dto: LoginDto, @Res({ passthrough: true }) response: Response) {
+    return this.auth.login(dto, response);
   }
 
   @Post('forgot-password')
@@ -84,6 +68,13 @@ export class AuthController {
   @UseGuards(AuthGuard)
   revokeSession(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.auth.revokeSession(user, id);
+  }
+
+  @Patch('profile')
+  @UseGuards(AuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  updateProfile(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
+    return this.auth.updateProfile(user, dto);
   }
 
   @Patch('password')

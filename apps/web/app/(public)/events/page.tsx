@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { EventCard } from '@/client/components/cards/event-card';
 import { ListingView } from '@/client/features/listing/listing-view';
-import { getLayout, getPage, listEvents } from '@/client/services/public-api';
+import { getPage, listEvents } from '@/client/services/public-api';
 import { cmsMetadata } from '@/client/lib/seo';
 import { queryString, type SearchParams } from '@/lib/query';
 
@@ -11,11 +11,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function EventsPage({ searchParams }: { searchParams: SearchParams }) {
   const params = queryString(await searchParams);
-  const [page, data, layout] = await Promise.all([
-    getPage('events'),
-    listEvents(params),
-    getLayout(),
-  ]);
+  const [page, data] = await Promise.all([getPage('events'), listEvents(params)]);
+  if (data.selectedCategoryId) params.set('type', data.selectedCategoryId);
   return (
     <ListingView
       page={page}
@@ -23,8 +20,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Searc
       layout="list"
       params={params}
       pagination={data.pagination}
-      registrationOpen={layout.settings.membership?.registrationOpen === true}
-      emptyTitle="Chưa có sự kiện phù hợp"
+      emptyTitle="Chưa có sự kiện."
       search={{ placeholder: 'Tìm sự kiện, địa điểm, chủ đề' }}
       groups={[
         {
@@ -38,9 +34,9 @@ export default async function EventsPage({ searchParams }: { searchParams: Searc
         },
         {
           name: 'type',
-          label: 'Loại hình',
+          label: 'Thể loại',
           options: data.categories.map((category) => ({
-            value: category.slug,
+            value: category.id,
             label: category.name,
           })),
         },

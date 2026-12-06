@@ -1,0 +1,113 @@
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem 0.5rem 1rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 9999px;
+  background: var(--dropdown-surface, white);
+  color: var(--color-ink);
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+  text-align: start;
+  transition:
+    border-color 300ms,
+    box-shadow 300ms;
+}
+
+.tall {
+  min-height: 3.25rem;
+  font-size: 1rem;
+}
+
+.search {
+  padding-inline-end: 4rem;
+}
+
+.trigger:hover:not(:disabled),
+.trigger:focus-visible,
+.trigger[aria-expanded='true'] {
+  border-color: var(--color-brand-600);
+}
+
+.trigger:focus-visible,
+.trigger[aria-expanded='true'] {
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 4px rgb(0 127 104 / 14%);
+}
+
+.trigger[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.trigger:disabled {
+  background: var(--color-canvas);
+  color: var(--color-ink-muted);
+}
+
+.native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.menu {
+  position: absolute;
+  inset: calc(100% + 0.5rem) 0 auto;
+  z-index: 30;
+  display: grid;
+  max-height: min(65vh, 24rem);
+  margin: 0;
+  padding: 0.375rem;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-tile);
+  background: var(--dropdown-surface, white);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-lift);
+}
+
+.menu:popover-open {
+  position: fixed;
+  inset: auto;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.5rem;
+  color: var(--color-ink-soft);
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+  overflow-wrap: anywhere;
+}
+
+.option[data-selected='true'] {
+  background: var(--color-brand-50);
+  color: var(--color-brand-800);
+  font-weight: 600;
+}
+
+/*
+ * One highlight at a time, switched instantly: the pointer wins while it is over the
+ * menu, the keyboard cursor (data-active) otherwise. No gaps or colour fades between
+ * options, so moving across the list does not flicker.
+ */
+.option:hover,
+.option:focus-visible,
+.menu:not(:hover) .option[data-active='true'] {
+  background: var(--color-brand-700);
+  color: white;
+  outline: 2px solid transparent;
+}

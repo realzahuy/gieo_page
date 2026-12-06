@@ -1,12 +1,13 @@
 import type { CSSProperties, ReactNode } from 'react';
 import '@fontsource/be-vietnam-pro/800.css';
 import { getLayout } from '@/client/services/public-api';
+import { BackToTop } from './back-to-top';
 import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
-/** Maps the CMS `theme` setting onto Client colour tokens; invalid or missing values keep the brand palette. */
+/** Maps the site's `theme` setting onto Client colour tokens; invalid or missing values keep the brand palette. */
 function themeOverrides(theme: Record<string, unknown> | undefined): CSSProperties {
   const map: Record<string, string> = {
     primary: '--color-brand-600',
@@ -28,14 +29,13 @@ function themeOverrides(theme: Record<string, unknown> | undefined): CSSProperti
  */
 export async function SiteShell({ children }: { children: ReactNode }) {
   const layout = await getLayout();
-  const siteName = layout.settings.site?.shortName ?? 'GIEO';
-  const headerItems = layout.navigation.filter((item) => item.location === 'HEADER');
+  const siteName = layout.site.shortName;
 
   return (
     <div
       className="site bg-canvas font-gieo text-body text-ink relative flex min-h-svh flex-col overflow-x-clip antialiased"
       id="top"
-      style={themeOverrides(layout.settings.theme)}
+      style={themeOverrides(layout.site.theme)}
     >
       <a
         href="#main-content"
@@ -43,9 +43,10 @@ export async function SiteShell({ children }: { children: ReactNode }) {
       >
         Chuyển đến nội dung
       </a>
-      <SiteHeader items={headerItems} siteName={siteName} />
+      <SiteHeader items={layout.header} siteName={siteName} />
       <div className="flex-1">{children}</div>
       <SiteFooter layout={layout} />
+      <BackToTop />
     </div>
   );
 }

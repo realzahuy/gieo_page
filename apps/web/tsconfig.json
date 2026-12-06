@@ -16,7 +16,8 @@
     ],
     "paths": {
       "@/*": ["./*"],
-      "@gieo/ui": ["../../packages/ui/src/index.ts"]
+      "@gieo/ui": ["../../packages/ui/src/index.ts"],
+      "@gieo/database/pages": ["../../packages/database/src/pages.ts"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],

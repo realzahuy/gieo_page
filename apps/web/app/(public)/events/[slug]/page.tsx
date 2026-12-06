@@ -10,7 +10,7 @@ import {
   FactList,
   InfoPanel,
 } from '@/client/features/detail/detail-layout';
-import { RegistrationForm } from '@/client/features/events/registration-form';
+import { RegistrationDialog } from '@/client/features/events/registration-form';
 import { getEvent } from '@/client/services/public-api';
 import { eventTiming, timingLabels } from '@/client/lib/dates';
 import { absoluteUrl, entityMetadata, jsonLd } from '@/client/lib/seo';
@@ -21,8 +21,8 @@ type Params = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const event = await getEvent((await params).slug);
   return entityMetadata({
-    title: event.seoTitle ?? event.title,
-    description: event.seoDescription ?? event.summary,
+    title: event.title,
+    description: event.summary,
     path: `/events/${event.slug}`,
     image: event.coverImageUrl,
   });
@@ -34,9 +34,12 @@ export default async function EventDetailPage({ params }: Params) {
   const when = event.startsAt
     ? `${formatDate(event.startsAt, true)}${event.endsAt ? ` – ${formatDate(event.endsAt, true)}` : ''}`
     : 'Chờ xác nhận';
-  const capacity = event.capacity
-    ? `${event._count.registrations}/${event.capacity} chỗ đã xác nhận`
-    : 'Không giới hạn chỗ';
+  const venue = event.venue || 'Chờ xác nhận';
+  const capacity =
+    event.capacity === null
+      ? 'Không giới hạn chỗ'
+      : `${event._count.registrations}/${event.capacity} chỗ đã đăng ký`;
+  const full = event.capacity !== null && event._count.registrations >= event.capacity;
 
   return (
     <main id="main-content">
@@ -50,9 +53,7 @@ export default async function EventDetailPage({ params }: Params) {
             startDate: event.startsAt,
             endDate: event.endsAt ?? undefined,
             eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-            location: event.venue
-              ? { '@type': 'Place', name: event.venue, address: event.province ?? undefined }
-              : undefined,
+            location: event.venue ? { '@type': 'Place', name: event.venue } : undefined,
             image: event.coverImageUrl ? absoluteUrl(event.coverImageUrl) : undefined,
             organizer: { '@type': 'Organization', name: 'GIEO', url: absoluteUrl('/') },
           })}
@@ -66,8 +67,6 @@ export default async function EventDetailPage({ params }: Params) {
         meta={
           <>
             <Tag tone="light">{timingLabels[timing]}</Tag>
-            {event.startsAt ? <Tag tone="outline">{formatDate(event.startsAt, true)}</Tag> : null}
-            {event.venue ? <Tag tone="outline">{event.venue}</Tag> : null}
           </>
         }
       />
@@ -79,24 +78,18 @@ export default async function EventDetailPage({ params }: Params) {
               <FactList
                 items={[
                   ['Thời gian', when],
-                  [
-                    'Địa điểm',
-                    [event.venue, event.province].filter(Boolean).join(' · ') || 'Chờ xác nhận',
-                  ],
+                  ['Địa điểm', venue],
                   ['Quy mô', capacity],
-                  ...(event.registrationDeadline
-                    ? ([['Hạn đăng ký', formatDate(event.registrationDeadline, true)]] as Array<
-                        [string, string]
-                      >)
-                    : []),
                 ]}
               />
+              {timing !== 'past' ? (
+                <RegistrationDialog
+                  event={{ slug: event.slug, title: event.title, venue, when }}
+                  scheduled={Boolean(event.startsAt)}
+                  full={full}
+                />
+              ) : null}
             </InfoPanel>
-            {timing !== 'past' ? (
-              <InfoPanel title="Đăng ký tham dự">
-                <RegistrationForm slug={event.slug} scheduled={Boolean(event.startsAt)} />
-              </InfoPanel>
-            ) : null}
           </>
         }
       >

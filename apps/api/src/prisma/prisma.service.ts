@@ -1,10 +1,14 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaClient } from '@gieo/database';
+import { Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { createPrismaAdapter, PrismaClient } from '@gieo/database';
 import { environment } from '../config/environment';
 
 @Injectable()
-export class PrismaService extends PrismaClient {
+export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor() {
-    super({ datasources: { db: { url: environment.databaseUrl } }, log: ['warn', 'error'] });
+    super({ adapter: createPrismaAdapter(environment.databaseUrl), log: ['warn', 'error'] });
+  }
+
+  onModuleDestroy() {
+    return this.$disconnect();
   }
 }

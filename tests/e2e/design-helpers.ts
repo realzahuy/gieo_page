@@ -21,3 +21,18 @@ export async function designScreenshot(page: Page, name: string) {
     animations: 'disabled',
   });
 }
+
+export async function uploadInlineImage(page: Page, label: string) {
+  await page.getByLabel('Tệp ảnh: ' + label, { exact: true }).setInputFiles({
+    name: 'kiem-thu-anh.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWM4eO8cVsQwtCQApgybQStMGlIAAAAASUVORK5CYII=',
+      'base64',
+    ),
+  });
+  const input = page.getByRole('textbox', { name: label, exact: true });
+  await expect(input).toHaveValue(/^\/api\/v1\/media\/files\/[0-9a-f-]+$/u);
+  const url = await input.inputValue();
+  return { url, id: url.slice(url.lastIndexOf('/') + 1) };
+}

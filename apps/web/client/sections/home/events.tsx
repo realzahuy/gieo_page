@@ -1,51 +1,36 @@
-import type { GieoEvent, Section } from '@/client/types/content';
+import type { PageProps, GieoEvent } from '@/client/types/content';
 import { EventCard } from '@/client/components/cards/event-card';
 import { EmptyState } from '@/client/components/feedback/empty-state';
 import { Section as Band, SectionHeader } from '@/client/components/layout/section';
-import { LinkButton } from '@/client/components/ui/button';
 
-/** Upcoming events as a stack of tickets on the deep green band. */
+/** Upcoming events as vertical tickets, three per row. */
 export function HomeEvents({
+  id,
   section,
-  index,
   items,
 }: {
-  section: Section;
-  index: number;
+  id: string;
+  section: PageProps<'home'>['events'];
   items: GieoEvent[];
 }) {
   return (
-    <Band tone="deep" id={section.key} labelledBy={`${section.key}-title`}>
+    <Band id={id} labelledBy={`${id}-title`}>
       <div className="shell">
         <SectionHeader
-          index={index}
           eyebrow={section.eyebrow}
-          title={section.title ?? ''}
-          titleId={`${section.key}-title`}
-          action={
-            section.ctaHref && section.ctaLabel
-              ? { href: section.ctaHref, label: section.ctaLabel }
-              : null
-          }
+          title={section.title}
+          titleId={`${id}-title`}
+          action={section.link ?? null}
+          actionAlign="end"
         />
         {items.length ? (
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid gap-[clamp(1rem,0.6rem+1.4vw,2rem)] sm:grid-cols-2 lg:grid-cols-3">
             {items.map((event, i) => (
-              <EventCard key={event.id} event={event} index={i} />
+              <EventCard key={event.id} event={event} index={i} layout="tile" />
             ))}
           </div>
         ) : (
-          <EmptyState
-            tone="dark"
-            kicker="Lịch đang được xác nhận"
-            title="Điểm hẹn cộng đồng sẽ được công bố khi đủ thông tin"
-            description={section.content.emptyMessage}
-            action={
-              <LinkButton href={section.ctaHref ?? '/events'} variant="light">
-                Theo dõi lịch sự kiện
-              </LinkButton>
-            }
-          />
+          <EmptyState title="Chưa có sự kiện sắp diễn ra." />
         )}
       </div>
     </Band>

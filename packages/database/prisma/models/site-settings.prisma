@@ -1,0 +1,20 @@
+/// The website's settings: a single row (id 1), edited under Admin › Cài đặt.
+model SiteSetting {
+  id               Int      @id @default(1)
+  name             String
+  shortName        String
+  slogan           String
+  /// One line about GIEO, shown under the logo in the footer.
+  description      String
+  /// Logo for light backgrounds. Displays the site name when neither logo is set.
+  logoLight        String?
+  /// Logo for dark backgrounds (the footer); falls back to logoLight.
+  logoDark         String?
+  /// { address, hotline, email, website, fanpage, tiktok, youtube }: null hides an item.
+  contact          Json
+  /// { columns: [{ title, links: [{ label, href }] }] }
+  footer           Json
+  /// Design tokens: { primary, primaryDark, sprout, surface, white, ink, muted, border, controlRadius, cardRadius, contentWidth }
+  theme            Json
+  updatedAt        DateTime @updatedAt
+}

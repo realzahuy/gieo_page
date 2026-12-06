@@ -1,34 +1,30 @@
-import type { Section } from '@/client/types/content';
-import { fieldFromHref, fields } from '@/client/content/fields';
+import type { PageProps } from '@/client/types/content';
 import { Section as Band, SectionHeader } from '@/client/components/layout/section';
 import { PillarAccordion } from './pillar-accordion';
 
-type Pillar = { title: string; description: string; href?: string };
-
 /** Five pillars as an expanding gallery on the deep green band. */
-export function HomePillars({ section, index }: { section: Section; index: number }) {
-  const items: Pillar[] = section.content.items ?? [];
+export function HomePillars({
+  id,
+  section,
+}: {
+  id: string;
+  section: PageProps<'home'>['pillars'];
+}) {
   return (
-    <Band
-      tone="deep"
-      id={section.key}
-      labelledBy={`${section.key}-title`}
-      className="overflow-hidden"
-    >
+    <Band tone="dark" id={id} labelledBy={`${id}-title`} className="overflow-hidden">
       <div className="shell">
         <SectionHeader
-          index={index}
           eyebrow={section.eyebrow}
-          title={section.title ?? ''}
-          titleId={`${section.key}-title`}
-          lead="Mỗi trụ cột là một lối vào hành trình: chọn lĩnh vực để khám phá các dự án đang được gieo."
+          title={section.title}
+          titleId={`${id}-title`}
+          lead={section.description}
         />
         <PillarAccordion
-          items={items.map((item, i) => ({
+          items={section.items.map((item) => ({
             title: item.title,
             description: item.description,
             href: item.href,
-            image: (fieldFromHref(item.href) ?? fields[i % fields.length]!).image,
+            src: item.image,
           }))}
         />
       </div>

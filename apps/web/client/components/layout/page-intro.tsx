@@ -1,6 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { cn } from '@gieo/ui';
-import { DrumPattern } from '../media/drum-pattern';
 import { TextReveal } from '../motion/text-reveal';
 import { Eyebrow } from '../ui/eyebrow';
 import { Breadcrumb, type Crumb } from './breadcrumb';
@@ -29,8 +28,6 @@ export function PageIntro({
 }) {
   return (
     <section className="tone-dark text-frost relative isolate overflow-hidden bg-[radial-gradient(circle_at_85%_15%,rgb(112_183_126/0.22),transparent_45%),linear-gradient(160deg,var(--color-brand-800),var(--color-brand-900))] pt-[calc(var(--header-offset)+clamp(1rem,0.75rem+1.5vw,2rem))] pb-[clamp(2rem,1.5rem+2vw,3rem)]">
-      <DrumPattern className="text-gold/15 pointer-events-none absolute top-1/2 -right-64 -z-10 w-[clamp(26rem,55vw,48rem)] -translate-y-1/2" />
-
       <div className="shell relative grid gap-[clamp(1rem,0.75rem+1.5vw,2rem)]">
         <Breadcrumb items={breadcrumb} />
         <div

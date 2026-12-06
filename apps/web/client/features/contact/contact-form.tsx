@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { Button } from '@/client/components/ui/button';
@@ -8,50 +7,79 @@ import {
   Checkbox,
   FormMessage,
   Honeypot,
-  SelectField,
   TextArea,
   TextField,
 } from '@/client/components/forms/fields';
+import { check } from '@/client/lib/validation';
 
-type State =
-  | { status: 'idle' | 'pending' }
-  | { status: 'error'; message: string }
-  | { status: 'success'; code: string };
+type State = { status: 'idle' | 'pending' | 'success' } | { status: 'error'; message: string };
 
-export function ContactForm({
-  needs,
-  successMessage,
-  initialNeed,
-  privacyHref,
-}: {
-  needs: string[];
-  successMessage: string;
-  initialNeed?: string | undefined;
-  privacyHref?: string | undefined;
-}) {
+type Field = 'fullName' | 'email' | 'message' | 'consent';
+type Errors = Partial<Record<Field, string | undefined>>;
+
+/** Checks every field of the form and returns the messages of the invalid ones. */
+function validate(values: FormData): Errors {
+  const text = (name: string) => String(values.get(name) ?? '');
+  const errors: Errors = {
+    fullName: check.fullName(text('fullName')),
+    email: check.email(text('email')),
+    message: check.message(text('message')),
+    consent:
+      values.get('consent') === 'on' ? undefined : 'Vui lòng đồng ý để GIEO xử lý thông tin.',
+  };
+  return Object.fromEntries(Object.entries(errors).filter(([, value]) => value)) as Errors;
+}
+
+/**
+ * Contact form. Each field is checked when the visitor leaves it and again on submit;
+ * messages appear under the field and focus moves to the first invalid one.
+ */
+export function ContactForm({ successMessage }: { successMessage: string }) {
   const [state, setState] = useState<State>({ status: 'idle' });
+  const [errors, setErrors] = useState<Errors>({});
+
+  /** Re-checks one field of the contact form (on blur, or on change once it shows an error). */
+  function recheck(field: Field, form: HTMLFormElement | null) {
+    if (!form) return;
+    const message = validate(new FormData(form))[field];
+    setErrors((current) => ({ ...current, [field]: message }));
+  }
+  type FieldEvent = { currentTarget: { form: HTMLFormElement | null } };
+  const onBlur = (field: Field) => (event: FieldEvent) => recheck(field, event.currentTarget.form);
+  const onChange = (field: Field) => (event: FieldEvent) => {
+    if (errors[field]) recheck(field, event.currentTarget.form);
+  };
+  const handlers = (field: Field) => ({
+    error: errors[field],
+    onBlur: onBlur(field),
+    onChange: onChange(field),
+  });
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const values = new FormData(form);
+    const found = validate(values);
+    setErrors(found);
+    const first = Object.keys(found)[0];
+    if (first) {
+      form.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      return;
+    }
     setState({ status: 'pending' });
     try {
-      const result = await api<{ code: string }>('/public/contacts', {
+      await api('/public/contacts', {
         method: 'POST',
         body: JSON.stringify({
-          fullName: values.get('fullName'),
-          organization: values.get('organization') || undefined,
-          email: values.get('email'),
-          phone: values.get('phone') || undefined,
-          needType: values.get('needType'),
-          message: values.get('message'),
-          consent: values.get('consent') === 'on',
+          fullName: String(values.get('fullName')).trim(),
+          email: String(values.get('email')).trim(),
+          message: String(values.get('message')).trim(),
+          consent: true,
           website: values.get('website') || undefined,
         }),
       });
       form.reset();
-      setState({ status: 'success', code: result.code });
+      setState({ status: 'success' });
     } catch (reason) {
       setState({
         status: 'error',
@@ -64,62 +92,46 @@ export function ContactForm({
   }
 
   return (
-    <form className="grid gap-5" onSubmit={submit}>
+    <form className="grid gap-5" onSubmit={submit} noValidate>
       <div className="grid gap-5 sm:grid-cols-2">
-        <TextField label="Họ tên" name="fullName" required maxLength={120} autoComplete="name" />
         <TextField
-          label="Đơn vị / tổ chức"
-          name="organization"
-          maxLength={160}
-          autoComplete="organization"
+          label="Họ tên"
+          name="fullName"
+          required
+          maxLength={120}
+          autoComplete="name"
+          {...handlers('fullName')}
+        />
+        <TextField
+          label="Email"
+          name="email"
+          type="email"
+          required
+          autoComplete="email"
+          {...handlers('email')}
         />
       </div>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <TextField label="Email" name="email" type="email" required autoComplete="email" />
-        <TextField label="Điện thoại" name="phone" type="tel" maxLength={32} autoComplete="tel" />
-      </div>
-      <SelectField
-        label="Nhu cầu"
-        name="needType"
-        required
-        options={needs}
-        defaultValue={initialNeed ?? needs[0]}
-      />
       <TextArea
         label="Nội dung chi tiết"
         name="message"
         required
-        minLength={10}
         maxLength={4000}
-        hint="Tối thiểu 10 ký tự. Hãy chia sẻ mục tiêu, thời gian dự kiến và cách GIEO có thể đồng hành."
+        {...handlers('message')}
       />
       <Honeypot />
-      <Checkbox name="consent" required>
-        Tôi đồng ý để GIEO xử lý thông tin nhằm tiếp nhận và phản hồi yêu cầu này
-        {privacyHref ? (
-          <>
-            {' '}
-            theo{' '}
-            <Link href={privacyHref} className="text-brand-800 underline underline-offset-[0.2em]">
-              Chính sách bảo mật
-            </Link>
-          </>
-        ) : null}
-        .
+      <Checkbox name="consent" required error={errors.consent} onChange={onChange('consent')}>
+        Tôi đồng ý để GIEO xử lý thông tin nhằm tiếp nhận và phản hồi yêu cầu này.
       </Checkbox>
 
       {state.status === 'error' ? <FormMessage tone="error">{state.message}</FormMessage> : null}
       {state.status === 'success' ? (
-        <FormMessage tone="success">
-          {successMessage} Mã yêu cầu: <strong>{state.code}</strong>.
-        </FormMessage>
+        <FormMessage tone="success">{successMessage}</FormMessage>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-4 pt-3">
+      <div className="flex flex-wrap items-center justify-end gap-4 pt-3">
         <Button type="submit" size="lg" loading={state.status === 'pending'}>
           Gửi thông tin kết nối
         </Button>
-        <p className="text-micro text-ink-muted">Trường có dấu * là bắt buộc.</p>
       </div>
     </form>
   );

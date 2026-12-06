@@ -1,6 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { Section } from '@/client/types/content';
-import { DrumPattern } from '@/client/components/media/drum-pattern';
+import type { PageProps } from '@/client/types/content';
 import { Picture } from '@/client/components/media/picture';
 import { LinkButton } from '@/client/components/ui/button';
 import { sentenceCase } from '@/client/lib/text';
@@ -13,73 +12,46 @@ function headlineLines(title: string) {
     .map(sentenceCase);
 }
 
-export function HomeHero({
-  section,
-  registrationOpen,
-}: {
-  section: Section;
-  registrationOpen: boolean;
-}) {
-  const content = section.content as {
-    body?: string | undefined;
-    primaryLabel?: string | undefined;
-    primaryHref?: string | undefined;
-    secondaryLabel?: string | undefined;
-    secondaryHref?: string | undefined;
-  };
-  const title = section.title ?? 'GIEO';
+/**
+ * Opening band. Registration buttons are dropped while registration is closed and the
+ * remaining slot falls back to the project catalogue, so no button leads to a dead end.
+ */
+export function HomeHero({ section }: { section: PageProps<'home'>['hero'] }) {
+  const title = section.title;
   const lines = headlineLines(title);
-  const canJoin = registrationOpen && content.primaryHref && content.primaryLabel;
-  const primary = canJoin
-    ? { href: content.primaryHref!, label: content.primaryLabel! }
-    : {
-        href: content.secondaryHref ?? '/about',
-        label: content.secondaryLabel ?? 'Khám phá hành trình',
-      };
-  const secondary = canJoin
-    ? {
-        href: content.secondaryHref ?? '/about',
-        label: content.secondaryLabel ?? 'Khám phá hành trình',
-      }
-    : { href: '/projects', label: 'Khám phá dự án' };
+  const actions = section.actions;
+  if (actions.length < 2 && !actions.some((action) => action.href === '/projects'))
+    actions.push({ label: 'Khám phá dự án', href: '/projects' });
 
   return (
     <section
-      className="tone-dark bg-brand-900 text-frost relative isolate flex min-h-[clamp(38rem,100svh,64rem)] items-end overflow-hidden pt-[calc(var(--header-offset)+2rem)] pb-[clamp(1.5rem,1rem+2vw,2.5rem)]"
+      className="tone-dark bg-brand-900 text-frost relative isolate overflow-hidden pt-[calc(var(--header-offset)+clamp(1.5rem,0.75rem+3vw,4rem))] pb-[clamp(2rem,1.25rem+3vw,4rem)]"
       aria-labelledby="hero-title"
     >
       {/* Photography: slow settle on load, gentle parallax while scrolling away. */}
-      <div className="scroll-parallax absolute inset-0 -z-20" aria-hidden="true">
-        <Picture
-          src={section.mediaUrl}
-          fallback="hoi-an"
-          alt=""
-          caption="none"
-          priority
-          sizes="100vw"
-          fill
-          className="bg-brand-900"
-          imageClassName="motion-safe:animate-[settle_2.4s_var(--ease-gentle)_both]"
-        />
-      </div>
+      {section.image ? (
+        <div className="scroll-parallax absolute inset-0 -z-20" aria-hidden="true">
+          <Picture
+            src={section.image}
+            alt=""
+            priority
+            sizes="100vw"
+            fill
+            className="bg-brand-900"
+            imageClassName="motion-safe:animate-[settle_2.4s_var(--ease-gentle)_both]"
+          />
+        </div>
+      ) : null}
       <div
         className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_51_43/0.7)_0%,rgb(0_51_43/0.15)_30%,rgb(0_51_43/0.45)_55%,rgb(0_32_27/0.96)_100%),linear-gradient(90deg,rgb(0_51_43/0.7)_0%,transparent_70%)]"
         aria-hidden="true"
       />
-      <DrumPattern className="text-gold/25 pointer-events-none absolute right-[clamp(-18rem,-10vw,-6rem)] bottom-[clamp(-18rem,-14vw,-8rem)] -z-10 w-[clamp(26rem,52vw,52rem)]" />
-
-      <div className="shell relative grid gap-[clamp(1.5rem,1rem+2vw,2.75rem)]">
-        <p
-          className="text-label text-frost flex flex-wrap items-center gap-3 uppercase"
-          data-animate="fade"
+      <div className="shell relative grid gap-[clamp(1.25rem,0.8rem+1.6vw,2.25rem)]">
+        <h1
+          id="hero-title"
+          className="grid text-[clamp(2.5rem,1rem+5.2vw,6rem)] leading-[1.12] font-extrabold tracking-[-0.035em]"
+          aria-label={title}
         >
-          <span className="border-gold/60 text-gold rounded-full border px-3 py-1">
-            GIEO · 2027
-          </span>
-          {section.eyebrow}
-        </p>
-
-        <h1 id="hero-title" className="text-display grid" aria-label={title}>
           {lines.map((line, index) => (
             <span
               key={line}
@@ -97,13 +69,13 @@ export function HomeHero({
         </h1>
 
         <div className="grid items-end gap-x-[clamp(1rem,0.6rem+1.4vw,2rem)] gap-y-5 lg:grid-cols-2">
-          {content.body ? (
+          {section.description ? (
             <p
               className="text-lead text-frost/80 max-w-[54ch]"
               data-animate
               style={{ '--i': 5 } as CSSProperties}
             >
-              {content.body}
+              {section.description}
             </p>
           ) : null}
           <div
@@ -111,12 +83,16 @@ export function HomeHero({
             data-animate
             style={{ '--i': 6 } as CSSProperties}
           >
-            <LinkButton href={primary.href} variant="gold" size="lg">
-              {primary.label}
-            </LinkButton>
-            <LinkButton href={secondary.href} variant="outline-light" size="lg">
-              {secondary.label}
-            </LinkButton>
+            {actions.slice(0, 2).map((action, index) => (
+              <LinkButton
+                key={action.href}
+                href={action.href}
+                variant={index === 0 ? 'gold' : 'outline-light'}
+                size="lg"
+              >
+                {action.label}
+              </LinkButton>
+            ))}
           </div>
         </div>
       </div>

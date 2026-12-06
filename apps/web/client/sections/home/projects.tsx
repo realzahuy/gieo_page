@@ -1,55 +1,36 @@
-import type { Project, Section } from '@/client/types/content';
+import type { PageProps, Project } from '@/client/types/content';
 import { ProjectCard } from '@/client/components/cards/project-card';
 import { EmptyState } from '@/client/components/feedback/empty-state';
 import { Section as Band, SectionHeader } from '@/client/components/layout/section';
-import { LinkButton } from '@/client/components/ui/button';
 
-/** Featured projects as an asymmetric editorial gallery. */
+/** Recently updated projects as a grid of vertical cards, three per row on large screens. */
 export function HomeProjects({
+  id,
   section,
-  index,
   items,
 }: {
-  section: Section;
-  index: number;
+  id: string;
+  section: PageProps<'home'>['projects'];
   items: Project[];
 }) {
-  const [lead, ...rest] = items;
   return (
-    <Band tone="paper" id={section.key} labelledBy={`${section.key}-title`}>
+    <Band id={id} labelledBy={`${id}-title`}>
       <div className="shell">
         <SectionHeader
-          index={index}
           eyebrow={section.eyebrow}
-          title={section.title ?? ''}
-          titleId={`${section.key}-title`}
-          action={
-            section.ctaHref && section.ctaLabel
-              ? { href: section.ctaHref, label: section.ctaLabel }
-              : null
-          }
+          title={section.title}
+          titleId={`${id}-title`}
+          action={section.link ?? null}
+          actionAlign="end"
         />
-        {lead ? (
-          <div className="grid gap-x-[clamp(1rem,0.6rem+1.4vw,2rem)] gap-y-12 sm:grid-cols-2 lg:grid-cols-12 lg:[&>:not(:first-child)]:col-span-4">
-            <div className="sm:col-span-full lg:col-span-8 lg:row-span-2">
-              <ProjectCard project={lead} variant="feature" index={0} />
-            </div>
-            {rest.map((project, i) => (
-              <ProjectCard key={project.id} project={project} index={i + 1} />
+        {items.length ? (
+          <div className="grid gap-x-[clamp(1rem,0.6rem+1.4vw,2rem)] gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((project, i) => (
+              <ProjectCard key={project.id} project={project} index={i} />
             ))}
           </div>
         ) : (
-          <EmptyState
-            image="bat-trang"
-            kicker="Đang thẩm định"
-            title="Những sáng kiến di sản đang được chuẩn bị công bố"
-            description={section.content.emptyMessage}
-            action={
-              <LinkButton href={section.ctaHref ?? '/projects'} variant="secondary">
-                Xem danh mục dự án
-              </LinkButton>
-            }
-          />
+          <EmptyState title="Chưa có dự án." />
         )}
       </div>
     </Band>

@@ -8,6 +8,6 @@ export const metadata: Metadata = { title: 'Tìm kiếm', robots: { index: false
 export default async function SearchPage({ searchParams }: { searchParams: SearchParams }) {
   const values = await searchParams;
   const query = typeof values.q === 'string' ? values.q.trim() : '';
-  const results = query.length >= 2 ? await search(query) : null;
+  const results = query ? await search(query) : null;
   return <SearchView query={query} results={results} />;
 }

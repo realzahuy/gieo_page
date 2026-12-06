@@ -1,4 +1,4 @@
-import { MemberStatus, ScopeType } from '@gieo/database';
+import { ScopeType } from '@gieo/database';
 import { PolicyService } from './policy.service';
 import type { AuthUser } from '../types/auth.types';
 
@@ -7,8 +7,6 @@ const user: AuthUser = {
   id: 'user-a',
   email: 'a@example.test',
   fullName: 'A',
-  memberId: 'member-a',
-  memberStatus: MemberStatus.ACTIVE,
   permissions: new Set(['project.read']),
   assignments: [
     {

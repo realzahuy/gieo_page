@@ -3,7 +3,7 @@ import { serverApi } from '@/lib/api';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const data = await serverApi<{
-    pages: Array<{ slug: string; key: string; updatedAt: string }>;
+    pages: Array<{ slug: string; path: string; updatedAt: string }>;
     projects: Array<{ slug: string; updatedAt: string }>;
     posts: Array<{ slug: string; updatedAt: string }>;
     events: Array<{ slug: string; updatedAt: string }>;
@@ -11,7 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
   return [
     ...data.pages.map((item) => ({
-      url: `${origin}${item.key === 'home' ? '' : `/${item.slug}`}`,
+      url: `${origin}${item.path === '/' ? '' : item.path}`,
       lastModified: item.updatedAt,
     })),
     ...data.projects.map((item) => ({

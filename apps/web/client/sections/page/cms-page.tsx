@@ -1,11 +1,10 @@
 import { Fragment, type ReactNode } from 'react';
-import type { CmsPage, Section } from '@/client/types/content';
+import type { CmsPage, PageProps } from '@/client/types/content';
 import { PageIntro } from '@/client/components/layout/page-intro';
 import { sentenceCase } from '@/client/lib/text';
 import { ClosingCta } from '../shared/closing-cta';
 import {
   GoalsSection,
-  LegalSection,
   OrganizationSection,
   PillarListSection,
   StorySection,
@@ -14,54 +13,71 @@ import {
   VisionSection,
 } from './cms-sections';
 
-type Render = (section: Section, index: number) => ReactNode;
+type AboutKey = Exclude<keyof PageProps<'about'>, 'seo' | 'hero' | 'cta'>;
 
-const renderers: Record<string, Render> = {
-  story: (section, index) => <StorySection section={section} index={index} />,
-  vision: (section, index) => <VisionSection section={section} index={index} />,
-  values: (section, index) => <ValuesSection section={section} index={index} />,
-  pillars: (section, index) => <PillarListSection section={section} index={index} />,
-  timeline: (section, index) => <TimelineSection section={section} index={index} />,
-  organization: (section, index) => <OrganizationSection section={section} index={index} />,
-  goals: (section, index) => <GoalsSection section={section} index={index} />,
-  legal: (section, index) => <LegalSection section={section} index={index} />,
-};
+/** Order of the About sections between the intro band and the closing invitation. */
+const aboutOrder: AboutKey[] = [
+  'story',
+  'vision',
+  'values',
+  'pillars',
+  'timeline',
+  'organization',
+  'goals',
+];
 
 /**
- * Generic renderer for CMS-composed pages (About, legal documents). The opening band comes
- * from the `page-hero` section when present, otherwise from the page title/description.
+ * About page. Copy comes from the `about` page props; the pillar list is shared with the
+ * homepage (`home.pillars.items`).
  */
-export function CmsPageView({
+export function AboutView({
   page,
-  registrationOpen,
+  pillars,
 }: {
-  page: CmsPage;
-  registrationOpen: boolean;
+  page: CmsPage<'about'>;
+  pillars: PageProps<'home'>['pillars']['items'];
 }) {
-  const hero = page.sections.find((section) => section.type === 'page-hero');
-  const isLegal = page.sections.every((section) => section.type === 'legal');
-  const numbered = page.sections.filter((section) => renderers[section.type]);
+  const { props } = page;
+  const visible = aboutOrder.filter((key) => !props[key].hidden);
+
+  const render = (key: AboutKey): ReactNode => {
+    switch (key) {
+      case 'story':
+        return <StorySection id={key} section={props.story} />;
+      case 'vision':
+        return <VisionSection id={key} section={props.vision} />;
+      case 'values':
+        return <ValuesSection id={key} section={props.values} />;
+      case 'pillars':
+        return <PillarListSection id={key} section={props.pillars} items={pillars} />;
+      case 'timeline':
+        return <TimelineSection id={key} section={props.timeline} />;
+      case 'organization':
+        return <OrganizationSection id={key} section={props.organization} />;
+      case 'goals':
+        return <GoalsSection id={key} section={props.goals} />;
+    }
+  };
 
   return (
     <main id="main-content">
-      <PageIntro
-        eyebrow={hero?.eyebrow ?? (isLegal ? 'Văn bản chính thức' : null)}
-        title={hero?.title ?? page.title}
-        lead={hero?.content.body ?? page.description}
-        breadcrumb={[{ label: hero?.eyebrow ? sentenceCase(hero.eyebrow) : page.title }]}
-      />
-      {page.sections.map((section) => {
-        if (section.type === 'page-hero') return null;
-        if (section.type === 'cta')
-          return (
-            <ClosingCta key={section.id} section={section} registrationOpen={registrationOpen} />
-          );
-        const render = renderers[section.type];
-        if (!render) return null;
-        return (
-          <Fragment key={section.id}>{render(section, numbered.indexOf(section) + 1)}</Fragment>
-        );
-      })}
+      <PageHero hero={props.hero} />
+      {visible.map((key) => (
+        <Fragment key={key}>{render(key)}</Fragment>
+      ))}
+      {props.cta.hidden ? null : <ClosingCta id="cta" section={props.cta} />}
     </main>
+  );
+}
+
+/** Opening band of an inner page from its `hero` props. */
+export function PageHero({ hero }: { hero: PageProps<'about'>['hero'] }) {
+  return (
+    <PageIntro
+      eyebrow={hero.eyebrow}
+      title={hero.title}
+      lead={hero.description}
+      breadcrumb={[{ label: hero.eyebrow ? sentenceCase(hero.eyebrow) : hero.title }]}
+    />
   );
 }

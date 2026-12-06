@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { ButtonHTMLAttributes, ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { cn } from '@gieo/ui';
 
@@ -11,13 +11,13 @@ type Size = 'md' | 'lg';
  * with a slight lift — no icons, no directional wipe.
  */
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-lg border text-center font-semibold leading-tight whitespace-nowrap transition-[background-color,color,border-color,box-shadow,translate] duration-500 ease-gentle hover:-translate-y-0.5 active:translate-y-0 disabled:pointer-events-none disabled:opacity-55';
+  'inline-flex items-center justify-center gap-2 rounded-lg border text-center font-semibold leading-tight whitespace-nowrap transition-[background-color,color,border-color] duration-300 ease-gentle disabled:pointer-events-none disabled:opacity-55';
 
 const variants: Record<Variant, string> = {
-  primary: 'border-transparent bg-brand-600 text-white hover:bg-brand-800 hover:shadow-lift',
+  primary: 'border-transparent bg-brand-600 text-white hover:bg-brand-800',
   secondary: 'border-brand-600 bg-transparent text-brand-800 hover:bg-brand-600 hover:text-white',
-  light: 'border-transparent bg-white text-brand-900 hover:bg-gold-soft hover:shadow-lift',
-  gold: 'border-transparent bg-gold text-brand-900 hover:bg-gold-soft hover:shadow-lift',
+  light: 'border-transparent bg-white text-brand-900 hover:bg-gold-soft',
+  gold: 'border-transparent bg-gold text-brand-900 hover:bg-gold-soft',
   'outline-light':
     'border-white/40 bg-transparent text-frost hover:border-white hover:bg-white hover:text-brand-900',
 };
@@ -49,7 +49,7 @@ export function Button({
   children,
   disabled,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & {
+}: ComponentProps<'button'> & {
   variant?: Variant | undefined;
   size?: Size | undefined;
   loading?: boolean | undefined;

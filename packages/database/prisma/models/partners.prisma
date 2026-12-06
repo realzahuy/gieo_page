@@ -1,13 +1,5 @@
 model Partner {
-  id                   String           @id @default(uuid()) @db.Uuid
-  name                 String
-  slug                 String           @unique
-  logoUrl              String?
-  websiteUrl           String?
-  description          String?          @db.Text
-  cooperationConfirmed Boolean          @default(false)
-  usageAllowed         Boolean          @default(false)
-  isPublished          Boolean          @default(false)
-  sortOrder            Int              @default(0)
-  projects             ProjectPartner[]
+  id      String  @id @default(uuid()) @db.Uuid
+  name    String
+  logoUrl String?
 }

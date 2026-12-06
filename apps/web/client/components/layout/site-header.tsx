@@ -11,8 +11,8 @@ import { isActivePath } from '@/client/lib/navigation';
 import { Logo } from './logo';
 import { MobileMenu } from './mobile-menu';
 
-const fade = 'transition-[opacity,filter] duration-500 ease-gentle';
-const faded = 'pointer-events-none opacity-0 blur-[3px]';
+const fade = 'transition-opacity duration-500 ease-gentle';
+const faded = 'pointer-events-none opacity-0';
 
 /**
  * Floating white "island" header. It condenses after the first scroll, hides while reading
@@ -55,19 +55,6 @@ export function SiteHeader({ items, siteName }: { items: NavigationItem[]; siteN
     };
   }, []);
 
-  // "/" opens search from anywhere except text fields, matching common product conventions.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement;
-      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
-      event.preventDefault();
-      setSearchOpen(true);
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
-
   return (
     <>
       <header
@@ -79,17 +66,13 @@ export function SiteHeader({ items, siteName }: { items: NavigationItem[]; siteN
       >
         <div
           className={cn(
-            'ease-gentle pointer-events-auto relative mx-auto flex w-[min(100%-var(--gutter)*2+1rem,92rem)] items-center gap-4 rounded-full border border-white bg-white py-2 pr-2 pl-6 transition-[min-height,box-shadow] duration-500',
+            'ease-gentle pointer-events-auto relative mx-auto flex w-[min(100%-var(--gutter)*2+1rem,81rem)] items-center gap-4 rounded-full border border-white bg-white py-2 pr-2 pl-6 transition-[min-height,box-shadow] duration-500',
             condensed
               ? 'shadow-lift min-h-[calc(var(--header-h)-0.5rem)]'
               : 'shadow-hairline min-h-(--header-h)',
           )}
         >
-          <Logo
-            name={siteName}
-            priority
-            className={cn('mr-auto xl:mr-0', fade, searchOpen && 'max-sm:opacity-0')}
-          />
+          <Logo name={siteName} priority className="mr-auto xl:mr-0" />
 
           <nav
             className={cn('hidden xl:mx-auto xl:block', fade, searchOpen && faded)}
@@ -98,12 +81,12 @@ export function SiteHeader({ items, siteName }: { items: NavigationItem[]; siteN
           >
             <ul className="flex items-center gap-1">
               {items.map((item) => (
-                <li key={item.key}>
+                <li key={item.href}>
                   <Link
                     href={item.href}
                     tabIndex={searchOpen ? -1 : undefined}
                     aria-current={isActivePath(pathname, item.href) ? 'page' : undefined}
-                    className="group/nav text-ink-soft hover:text-ink aria-[current=page]:text-brand-800 relative inline-flex min-h-11 items-center px-3.5 text-[0.9375rem] font-medium whitespace-nowrap transition-colors duration-300 aria-[current=page]:font-semibold"
+                    className="group/nav text-ink-soft hover:text-ink aria-[current=page]:text-brand-800 relative inline-flex min-h-11 items-center px-3.5 text-[1rem] font-medium whitespace-nowrap transition-colors duration-300 aria-[current=page]:font-semibold"
                   >
                     {item.label}
                     <span
@@ -116,11 +99,17 @@ export function SiteHeader({ items, siteName }: { items: NavigationItem[]; siteN
             </ul>
           </nav>
 
-          <div className={cn('flex items-center gap-2', fade, searchOpen && faded)}>
+          <div
+            className={cn(
+              'flex items-center gap-2',
+              fade,
+              searchOpen && 'sm:pointer-events-none sm:opacity-0',
+            )}
+          >
             <button
               ref={searchButton}
               type="button"
-              onClick={() => setSearchOpen(true)}
+              onClick={() => setSearchOpen((value) => !value)}
               aria-expanded={searchOpen}
               aria-label="Tìm kiếm"
               className="border-line text-small text-ink hover:border-line-strong hover:bg-brand-50 inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border bg-white px-3.5 font-medium transition-colors duration-300"
@@ -129,12 +118,6 @@ export function SiteHeader({ items, siteName }: { items: NavigationItem[]; siteN
               <span className="hidden min-[87.5rem]:inline" aria-hidden="true">
                 Tìm kiếm
               </span>
-              <kbd
-                className="border-line text-ink-muted hidden min-w-[1.4rem] rounded border px-1.5 font-[inherit] text-xs leading-snug min-[87.5rem]:inline"
-                aria-hidden="true"
-              >
-                /
-              </kbd>
             </button>
             <button
               ref={menuButton}

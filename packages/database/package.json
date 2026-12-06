@@ -9,20 +9,24 @@
     "generate": "node scripts/prisma.mjs generate",
     "migrate": "node scripts/prisma.mjs migrate deploy",
     "migrate:dev": "node scripts/prisma.mjs migrate dev",
-    "seed": "tsx prisma/seed.ts",
+    "seed": "pnpm generate && tsx prisma/seed.ts",
+    "seed:demo": "pnpm generate && tsx prisma/seed.ts --demo",
     "studio": "node scripts/prisma.mjs studio",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "format": "node scripts/prisma.mjs format",
     "validate": "node scripts/prisma.mjs validate"
   },
   "dependencies": {
-    "@prisma/client": "6.19.3",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "argon2": "^0.44.0",
-    "dotenv": "^17.2.3"
+    "dotenv": "^17.2.3",
+    "pg": "^8.16.3",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",
-    "prisma": "6.19.3",
+    "prisma": "7.10.1",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3"
   }

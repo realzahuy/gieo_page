@@ -1,43 +1,30 @@
-export type Section = {
+import type { PageSlug, PublicPageProps } from '@gieo/database/pages';
+
+export type { PageLink, PageProps, PageSlug } from '@gieo/database/pages';
+
+/** A public page as returned by `GET /public/pages/:slug`; `props` follows the page contract. */
+export type CmsPage<S extends PageSlug = PageSlug> = {
   id: string;
-  key: string;
-  type: string;
-  eyebrow: string | null;
-  title: string | null;
-  content: Record<string, any>;
-  mediaUrl: string | null;
-  ctaLabel: string | null;
-  ctaHref: string | null;
-  sortOrder: number;
-  isVisible: boolean;
+  name: string;
+  slug: S;
+  props: PublicPageProps<S>;
+  updatedAt: string;
 };
 
-export type CmsPage = {
-  id: string;
-  key: string;
-  slug: string;
-  title: string;
-  description: string;
-  seoTitle: string | null;
-  seoDescription: string | null;
-  ogImageUrl: string | null;
-  sections: Section[];
-};
+export type Category = { id: string; name: string };
 
 export type Project = {
   id: string;
-  code: string;
   slug: string;
   name: string;
   summary: string;
   content: string;
   field: string | null;
+  category: Category | null;
   status: string;
-  roleOfGieo: string | null;
   coverImageUrl: string | null;
   startsAt: string | null;
   endsAt: string | null;
-  registrationOpen: boolean;
 };
 
 export type Post = {
@@ -47,10 +34,9 @@ export type Post = {
   sapo: string;
   content?: string;
   coverImageUrl: string | null;
-  publishedAt: string | null;
+  publishedAt: string;
   updatedAt: string;
-  author?: { fullName: string };
-  categories?: Array<{ category: { name: string; slug: string } }>;
+  category: Category;
 };
 
 export type GieoEvent = {
@@ -59,14 +45,12 @@ export type GieoEvent = {
   title: string;
   summary: string;
   content?: string;
+  coverImageUrl?: string | null | undefined;
   venue: string | null;
-  province: string | null;
   startsAt: string | null;
   endsAt: string | null;
-  registrationDeadline: string | null;
   capacity: number | null;
-  guestAllowed: boolean;
-  category?: { name: string } | null;
+  category?: Category | null;
   _count?: { registrations: number };
 };
 
@@ -76,7 +60,7 @@ export type PublicMember = {
   publicBio: string | null;
   avatarUrl: string | null;
   province: string | null;
-  user: { fullName: string };
+  fullName: string;
   groups: Array<{ title: string | null; group: { name: string; code?: string } }>;
 };
 

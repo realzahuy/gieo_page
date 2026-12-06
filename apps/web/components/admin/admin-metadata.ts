@@ -1,100 +1,147 @@
-type AdminMetadata = { title: string; eyebrow: string; description: string };
+import {
+  BarChart3,
+  Contact,
+  FileText,
+  FolderKanban,
+  Handshake,
+  LayoutDashboard,
+  Mail,
+  Network,
+  Newspaper,
+  ScanLine,
+  Settings,
+  ShieldCheck,
+  CalendarDays,
+  UserRound,
+  type LucideIcon,
+} from 'lucide-react';
 
+type AdminModuleMeta = {
+  title: string;
+  description: string;
+  group: 'Tổng quan' | 'Nội dung' | 'Cộng đồng' | 'Hệ thống';
+  icon: LucideIcon;
+  /** Permission that shows the module in the navigation; empty: every admin. */
+  permission: string;
+  /** False: reached another way (the account, from the sidebar's foot), not listed. */
+  inNav?: boolean;
+};
+
+/** Admin modules in navigation order. Descriptions stay one short line. */
 export const adminMetadata = {
   dashboard: {
-    title: 'Tổng quan hệ thống',
-    eyebrow: 'CMS / DASHBOARD',
-    description: 'Chỉ số thực tế trong phạm vi quản trị của bạn.',
+    title: 'Tổng quan',
+    description: 'Việc cần xử lý hôm nay.',
+    group: 'Tổng quan',
+    icon: LayoutDashboard,
+    permission: 'system.dashboard',
   },
   pages: {
-    title: 'Quản trị trang',
-    eyebrow: 'NỘI DUNG / TRANG',
-    description: 'Biên tập trang, section, navigation và trạng thái xuất bản có revision.',
-  },
-  members: {
-    title: 'Quản trị thành viên',
-    eyebrow: 'CỘNG ĐỒNG / THÀNH VIÊN',
-    description: 'Xét duyệt hồ sơ, cấp mã và quản lý trạng thái thành viên theo scope.',
-  },
-  projects: {
-    title: 'Quản trị dự án',
-    eyebrow: 'HOẠT ĐỘNG / DỰ ÁN',
-    description: 'Thông tin, vai trò GIEO, tiến độ và trạng thái công bố dự án.',
-  },
-  events: {
-    title: 'Quản trị sự kiện',
-    eyebrow: 'HOẠT ĐỘNG / SỰ KIỆN',
-    description: 'Lịch, hạn mức, đăng ký và check-in/out có kiểm soát scope.',
+    title: 'Trang',
+    description: 'Nội dung các trang website.',
+    group: 'Nội dung',
+    icon: FileText,
+    permission: 'page.read',
   },
   news: {
-    title: 'Quản trị tin tức',
-    eyebrow: 'NỘI DUNG / TIN TỨC',
-    description: 'Biên tập, duyệt và xuất bản bài viết với lịch sử phiên bản.',
+    title: 'Tin tức',
+    description: 'Bài viết và chuyên mục.',
+    group: 'Nội dung',
+    icon: Newspaper,
+    permission: 'post.read',
   },
-  network: {
-    title: 'Mạng lưới cộng đồng',
-    eyebrow: 'CỘNG ĐỒNG / MẠNG LƯỚI',
-    description: 'Nhóm, chapter và cơ cấu mạng lưới tách biệt quyền hệ thống.',
+  events: {
+    title: 'Sự kiện',
+    description: 'Lịch và người tham gia.',
+    group: 'Nội dung',
+    icon: CalendarDays,
+    permission: 'event.read',
+  },
+  projects: {
+    title: 'Dự án',
+    description: 'Thông tin và trạng thái dự án.',
+    group: 'Nội dung',
+    icon: FolderKanban,
+    permission: 'project.read',
   },
   partners: {
-    title: 'Quản trị đối tác',
-    eyebrow: 'QUAN HỆ / ĐỐI TÁC',
-    description: 'Chỉ công khai đơn vị đã xác nhận phối hợp và quyền sử dụng nhận diện.',
+    title: 'Đối tác',
+    description: 'Đơn vị đồng hành.',
+    group: 'Nội dung',
+    icon: Handshake,
+    permission: 'partner.manage',
   },
-  contributions: {
-    title: 'Xác nhận đóng góp',
-    eyebrow: 'HOẠT ĐỘNG / ĐÓNG GÓP',
-    description: 'Duyệt kết quả, minh chứng và giờ cộng đồng.',
+  attendance: {
+    title: 'Điểm danh',
+    description: 'Check-in và check-out bằng mã QR.',
+    group: 'Nội dung',
+    icon: ScanLine,
+    permission: 'event.checkin',
   },
-  certificates: {
-    title: 'Chứng nhận',
-    eyebrow: 'VẬN HÀNH / CHỨNG NHẬN',
-    description: 'Mẫu, cấp, thu hồi và kiểm tra hiệu lực chứng nhận.',
-  },
-  library: {
-    title: 'Thư viện và media',
-    eyebrow: 'TÀI NGUYÊN / THƯ VIỆN',
-    description: 'Tài liệu nội bộ, quyền truy cập và thông tin quyền sử dụng media.',
+  network: {
+    title: 'Mạng lưới',
+    description: 'Quản lý nhóm thành viên.',
+    group: 'Cộng đồng',
+    icon: Network,
+    permission: 'network.manage',
   },
   contact: {
-    title: 'Tiếp nhận liên hệ',
-    eyebrow: 'VẬN HÀNH / LIÊN HỆ',
-    description: 'Phân công, phản hồi và đóng yêu cầu liên hệ.',
+    title: 'Liên hệ',
+    description: 'Yêu cầu gửi từ website.',
+    group: 'Cộng đồng',
+    icon: Contact,
+    permission: 'contact.read',
   },
   email: {
-    title: 'Email hệ thống',
-    eyebrow: 'VẬN HÀNH / EMAIL',
-    description: 'Mẫu email và lịch sử gửi không ghi token bí mật.',
+    title: 'Biểu mẫu',
+    description: 'Mẫu email gửi tự động.',
+    group: 'Hệ thống',
+    icon: Mail,
+    permission: 'email.read',
   },
   reports: {
     title: 'Báo cáo',
-    eyebrow: 'VẬN HÀNH / BÁO CÁO',
-    description: 'Thống kê từ PostgreSQL và export có phân quyền.',
-  },
-  seo: {
-    title: 'SEO và điều hướng',
-    eyebrow: 'NỘI DUNG / SEO',
-    description: 'Redirect nội bộ, navigation và metadata theo từng nội dung.',
+    description: 'Số liệu tổng hợp.',
+    group: 'Hệ thống',
+    icon: BarChart3,
+    permission: 'report.read',
   },
   access: {
-    title: 'Vai trò và phạm vi',
-    eyebrow: 'HỆ THỐNG / PHÂN QUYỀN',
-    description: 'RBAC + ABAC; thay đổi assignment sẽ thu hồi phiên cũ.',
-  },
-  audit: {
-    title: 'Nhật ký quản trị',
-    eyebrow: 'HỆ THỐNG / AUDIT',
-    description: 'Theo dõi hành động quan trọng, không ghi mật khẩu hoặc token.',
+    title: 'Tài khoản',
+    description: 'Tạo tài khoản, cấp vai trò và khóa tài khoản.',
+    group: 'Hệ thống',
+    icon: ShieldCheck,
+    permission: 'access.read',
   },
   settings: {
-    title: 'Cài đặt hệ thống',
-    eyebrow: 'HỆ THỐNG / CÀI ĐẶT',
-    description: 'Cấu hình có validation và điều kiện an toàn trước khi áp dụng.',
+    title: 'Cài đặt',
+    description: 'Thông tin chung của website.',
+    group: 'Hệ thống',
+    icon: Settings,
+    permission: 'settings.read',
   },
-} satisfies Record<string, AdminMetadata>;
+  account: {
+    title: 'Tài khoản của tôi',
+    description: 'Thông tin đăng nhập của bạn.',
+    group: 'Hệ thống',
+    icon: UserRound,
+    permission: '',
+    inNav: false,
+  },
+} satisfies Record<string, AdminModuleMeta>;
 
 export type AdminModule = keyof typeof adminMetadata;
 
 export function isAdminModule(module: string): module is AdminModule {
   return Object.hasOwn(adminMetadata, module);
+}
+
+export function canSee(module: AdminModule, permissions: string[]) {
+  const { permission } = adminMetadata[module];
+  return !permission || permissions.includes(permission);
+}
+
+/** Listed in the sidebar's navigation. */
+export function inNav(module: AdminModule) {
+  return (adminMetadata[module] as AdminModuleMeta).inNav !== false;
 }

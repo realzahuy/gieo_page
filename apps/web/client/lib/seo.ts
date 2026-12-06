@@ -3,14 +3,10 @@ import type { CmsPage } from '@/client/types/content';
 
 export const siteOrigin = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
-/** Metadata for a CMS page, with canonical URL and Open Graph defaults. */
+/** Metadata for a CMS page from its `seo` props, with canonical URL and Open Graph defaults. */
 export function cmsMetadata(page: CmsPage, path: string): Metadata {
-  return entityMetadata({
-    title: page.seoTitle ?? page.title,
-    description: page.seoDescription ?? page.description,
-    path,
-    image: page.ogImageUrl,
-  });
+  const { seo } = page.props;
+  return entityMetadata({ title: seo.title, description: seo.description, path, image: seo.image });
 }
 
 export function entityMetadata({

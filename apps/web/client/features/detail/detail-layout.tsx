@@ -5,7 +5,7 @@ import { Section } from '@/client/components/layout/section';
 /** Two-column detail body: long-form content beside a sticky information panel. */
 export function DetailLayout({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
-    <Section tone="white" spacing="tight">
+    <Section spacing="tight">
       <div
         className={cn(
           'shell grid gap-x-[clamp(1rem,0.6rem+1.4vw,2rem)] gap-y-12',
@@ -28,7 +28,7 @@ export function DetailLayout({ children, aside }: { children: ReactNode; aside?:
 export function InfoPanel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div
-      className="rounded-card border-line bg-canvas grid gap-5 border p-[clamp(1.5rem,1rem+1.5vw,2.25rem)]"
+      className="rounded-card border-line grid gap-5 border bg-white p-[clamp(1.5rem,1rem+1.5vw,2.25rem)]"
       data-reveal
     >
       <h2 className="text-h4">{title}</h2>

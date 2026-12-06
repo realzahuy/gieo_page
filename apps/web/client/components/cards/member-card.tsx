@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { shouldUseOriginalImage } from '@/lib/media-url';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import type { PublicMember } from '@/client/types/content';
@@ -36,14 +37,14 @@ export function MemberCard({ member, index }: { member: PublicMember; index?: nu
             fill
             sizes="(min-width: 64rem) 22vw, (min-width: 40rem) 45vw, 90vw"
             className="ease-gentle object-cover grayscale-[0.35] transition-[scale,filter] duration-[1600ms] group-hover/card:scale-[1.04] group-hover/card:grayscale-0"
-            unoptimized={!member.avatarUrl.startsWith('/')}
+            unoptimized={shouldUseOriginalImage(member.avatarUrl)}
           />
         ) : (
           <span
             className="text-frost text-[clamp(2.5rem,2rem+3vw,4.5rem)] font-bold"
             aria-hidden="true"
           >
-            {memberInitials(member.user.fullName)}
+            {memberInitials(member.fullName)}
           </span>
         )}
         {member.publicBio ? (
@@ -53,7 +54,7 @@ export function MemberCard({ member, index }: { member: PublicMember; index?: nu
         ) : null}
       </div>
       <div className="grid gap-1">
-        <h3 className="text-h4">{member.user.fullName}</h3>
+        <h3 className="text-h4">{member.fullName}</h3>
         <p className="text-small text-brand-800 on-dark:text-gold font-medium">
           {memberRole(member)}
         </p>

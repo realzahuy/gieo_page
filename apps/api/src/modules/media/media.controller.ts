@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  ParseUUIDPipe,
   Post,
   Res,
   UploadedFile,
@@ -17,24 +18,34 @@ import { AuthGuard, OptionalAuthGuard } from '../../common/guards/auth.guard';
 import type { AuthUser } from '../../common/types/auth.types';
 import { MediaService } from './media.service';
 
+const uploadOptions = {
+  storage: memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+};
+
 @Controller('media')
 export class MediaController {
   constructor(private readonly service: MediaService) {}
 
-  @Post('upload')
+  @Post('images')
   @UseGuards(AuthGuard)
-  @UseInterceptors(
-    FileInterceptor('file', {
-      storage: memoryStorage(),
-      limits: { fileSize: 5 * 1024 * 1024, files: 1 },
-    }),
-  )
-  upload(
+  @UseInterceptors(FileInterceptor('file', uploadOptions))
+  uploadImage(
     @UploadedFile() file: Express.Multer.File,
     @CurrentUser() user: AuthUser,
-    @Body() metadata: Record<string, string>,
+    @Body('purpose') purpose: unknown,
   ) {
-    return this.service.upload(file, user, metadata);
+    return this.service.uploadImage(file, user, purpose);
+  }
+
+  @Post('images/:id/discard')
+  @UseGuards(AuthGuard)
+  discard(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+    @Body('token') token: unknown,
+  ) {
+    return this.service.discard(id, user, token);
   }
 
   @Get('files/:id')

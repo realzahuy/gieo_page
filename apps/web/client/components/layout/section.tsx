@@ -1,26 +1,31 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { cn } from '@gieo/ui';
+import { sentenceCase } from '@/client/lib/text';
 import { TextReveal } from '../motion/text-reveal';
 import { ArrowLink } from '../ui/button';
 
-export type Tone = 'paper' | 'white' | 'deep' | 'night';
+/**
+ * Page bands share one background (the site canvas), so scrolling never flickers between
+ * colours: sections are separated by space, not by fills. `panel` is a soft accent for the
+ * odd band that needs one; `dark` is reserved for at most one immersive band per page.
+ */
+export type Tone = 'base' | 'panel' | 'dark';
 
 const tones: Record<Tone, string> = {
-  paper: 'bg-canvas',
-  white: 'bg-white',
-  deep: 'tone-dark bg-brand-800 text-frost',
-  night: 'tone-dark bg-brand-900 text-frost',
+  base: '',
+  panel: 'bg-brand-100/60',
+  dark: 'tone-dark bg-brand-800 text-frost',
 };
 
 const spacings = {
-  default: 'py-[clamp(2rem,1.5rem+2vw,3rem)]',
-  tight: 'py-[clamp(1.5rem,1rem+1.5vw,2rem)]',
+  default: 'py-[clamp(1.75rem,1.25rem+2vw,3rem)]',
+  tight: 'py-[clamp(1.5rem,1.1rem+1.5vw,2.25rem)]',
   none: '',
 };
 
 /** Vertical rhythm + surface tone for a page band. Dark tones switch text to light. */
 export function Section({
-  tone = 'paper',
+  tone = 'base',
   id,
   spacing = 'default',
   className,
@@ -45,23 +50,45 @@ export function Section({
   );
 }
 
-/** Section heading with index number, eyebrow, animated title, lead and optional action. */
+/**
+ * Small sentence-case kicker above a section title. CMS eyebrows are often typed in
+ * capitals ("CƠ CẤU TỔ CHỨC"); they are shown as "Cơ cấu tổ chức". The brand name keeps
+ * its capitals after the first word ("THAM GIA GIEO" → "Tham gia GIEO").
+ */
+export function Kicker({
+  children,
+  className,
+}: {
+  children: string;
+  className?: string | undefined;
+}) {
+  return (
+    <p
+      className={cn('text-small text-brand-700 on-dark:text-gold font-semibold', className)}
+      data-reveal="fade"
+    >
+      {sentenceCase(children).replace(/(?<=\s)gieo(?=\s|$)/gu, 'GIEO')}
+    </p>
+  );
+}
+
+/** Section heading: kicker, title, lead and optional action. */
 export function SectionHeader({
-  index,
   eyebrow,
   title,
   lead,
   action,
+  actionAlign = 'start',
   titleId,
   align = 'split',
   flush = false,
   className,
 }: {
-  index?: number | undefined;
   eyebrow?: string | null | undefined;
   title: string;
   lead?: ReactNode | undefined;
   action?: { href: string; label: string } | null | undefined;
+  actionAlign?: 'start' | 'end' | undefined;
   titleId?: string | undefined;
   align?: 'split' | 'stack' | 'center' | undefined;
   /** Drops the bottom margin when the parent grid controls spacing. */
@@ -73,30 +100,14 @@ export function SectionHeader({
     <header
       className={cn(
         'grid gap-x-[clamp(1rem,0.6rem+1.4vw,2rem)] gap-y-5',
-        !flush && 'mb-[clamp(1.25rem,1rem+1.5vw,2rem)]',
+        !flush && 'mb-[clamp(1.5rem,1.1rem+1.5vw,2.5rem)]',
         align === 'split' && 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end',
         center && 'justify-items-center text-center',
         className,
       )}
     >
-      <div className="grid gap-4">
-        {eyebrow || index ? (
-          <div
-            className={cn('flex flex-wrap items-center gap-3', center && 'justify-center')}
-            data-reveal="fade"
-          >
-            {index ? (
-              <span className="text-small text-ink-muted on-dark:text-frost/70 font-medium tabular-nums">
-                ({String(index).padStart(2, '0')})
-              </span>
-            ) : null}
-            {eyebrow ? (
-              <span className="text-label text-brand-600 on-dark:text-gold inline-flex items-center gap-3 uppercase before:h-px before:w-7 before:bg-current">
-                {eyebrow}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
+      <div className="grid gap-3">
+        {eyebrow ? <Kicker>{eyebrow}</Kicker> : null}
         <TextReveal
           text={title}
           id={titleId}
@@ -117,7 +128,13 @@ export function SectionHeader({
             <div className="text-lead text-ink-soft on-dark:text-frost/80 max-w-[46ch]">{lead}</div>
           ) : null}
           {action ? (
-            <ArrowLink href={action.href} className="on-dark:text-frost">
+            <ArrowLink
+              href={action.href}
+              className={cn(
+                'on-dark:text-frost',
+                actionAlign === 'end' && 'justify-self-end text-right',
+              )}
+            >
               {action.label}
             </ArrowLink>
           ) : null}

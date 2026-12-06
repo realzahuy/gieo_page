@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { MemberStatus } from '@gieo/database';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { AuthUser } from '../types/auth.types';
 import { SecurityService } from './security.service';
@@ -18,7 +17,6 @@ export class AuthContextService {
       include: {
         user: {
           include: {
-            member: true,
             roles: {
               include: { role: { include: { permissions: { include: { permission: true } } } } },
             },
@@ -28,7 +26,6 @@ export class AuthContextService {
     });
     if (!session || session.revokedAt || session.expiresAt <= new Date() || !session.user.isActive)
       return null;
-    if (session.user.member?.status === MemberStatus.SUSPENDED) return null;
     const assignments = session.user.roles
       .filter((assignment) => !assignment.validUntil || assignment.validUntil > new Date())
       .map((assignment) => ({
@@ -41,17 +38,9 @@ export class AuthContextService {
       id: session.user.id,
       email: session.user.email,
       fullName: session.user.fullName,
-      memberId: session.user.member?.id ?? null,
-      memberStatus: session.user.member?.status ?? null,
       permissions: new Set(assignments.flatMap((assignment) => assignment.permissions)),
       assignments,
     };
-    if (Date.now() - session.lastSeenAt.getTime() > 300_000) {
-      await this.prisma.session.update({
-        where: { id: session.id },
-        data: { lastSeenAt: new Date() },
-      });
-    }
     return { user, session: { id: session.id, csrfHash: session.csrfHash } };
   }
 }

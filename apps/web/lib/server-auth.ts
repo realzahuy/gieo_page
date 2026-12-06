@@ -6,8 +6,6 @@ export type SessionUser = {
   id: string;
   email: string;
   fullName: string;
-  memberId: string | null;
-  memberStatus: string | null;
   permissions: string[];
   roles: Array<{ roleCode: string; scopeType: string; scopeId: string }>;
 };
@@ -29,9 +27,4 @@ export async function currentSession() {
     if (error instanceof ApiError && error.status === 401) redirect('/login');
     throw error;
   }
-}
-
-export async function privateApi<T>(path: string) {
-  const session = await currentSession();
-  return serverApi<T>(path, session.cookieHeader);
 }

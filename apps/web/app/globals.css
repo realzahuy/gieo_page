@@ -63,6 +63,8 @@
 }
 
 html {
+  /* Reserve the scrollbar's width so short pages don't shift sideways. */
+  scrollbar-gutter: stable;
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header-height) + 0.75rem);
 }
@@ -76,6 +78,17 @@ body {
   line-height: 1.65;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+}
+
+/* iOS Safari zooms the page into any focused field set below 16px and leaves it zoomed, so
+   the page then pans sideways. Touch screens get 16px fields; pinch zoom still works.
+   Unlayered on purpose, so it wins over Tailwind's text-* utilities. */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  select,
+  textarea {
+    font-size: max(1rem, 1em);
+  }
 }
 
 /* Element defaults below are scoped away from the public Client (`.site`), which is
@@ -543,7 +556,6 @@ svg {
 }
 
 .form-input,
-.form-select,
 .form-textarea {
   width: 100%;
   min-width: 0;
@@ -558,8 +570,7 @@ svg {
     box-shadow 200ms var(--ease-out);
 }
 
-.form-input,
-.form-select {
+.form-input {
   min-height: 3rem;
 }
 
@@ -569,21 +580,12 @@ svg {
   opacity: 1;
 }
 
-.form-select {
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23141414' stroke-width='1.5'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.85rem center;
-  padding-right: 2.5rem;
-}
-
 .form-textarea {
   min-height: 9rem;
   resize: vertical;
 }
 
 .form-input:focus,
-.form-select:focus,
 .form-textarea:focus {
   border-color: var(--gieo-primary);
   box-shadow: inset 0 -2px 0 var(--gieo-primary);
@@ -1146,8 +1148,7 @@ input[type='radio']:where(:not(.site *)) {
   background: var(--gieo-surface);
 }
 
-.workspace .form-input,
-.workspace .form-select {
+.workspace .form-input {
   font-size: 0.9375rem;
 }
 
@@ -1268,7 +1269,7 @@ input[type='radio']:where(:not(.site *)) {
 
 .workspace-metric-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
@@ -1279,12 +1280,6 @@ input[type='radio']:where(:not(.site *)) {
 /* ==========================================================================
    Responsive
    ========================================================================== */
-@media (max-width: 1279px) {
-  .workspace-metric-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 1023px) {
   .auth-shell {
     grid-template-columns: 0.85fr 1.15fr;
@@ -1460,4 +1455,262 @@ input[type='radio']:where(:not(.site *)) {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Reloading with the content editor open: hide the page until the editor (z-60) is back. */
+html[data-admin-restoring] .admin::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: var(--color-canvas);
+}
+/* …with a spinner, so the wait reads as loading, not as a blank page. */
+html[data-admin-restoring] .admin::before {
+  content: '';
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 56;
+  width: 2rem;
+  height: 2rem;
+  margin: -1rem 0 0 -1rem;
+  border: 3px solid var(--color-line);
+  border-top-color: var(--color-brand-600);
+  border-radius: 999px;
+  animation: admin-restoring-spin 0.8s linear infinite;
+}
+@keyframes admin-restoring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Formatted article HTML from the content editor (public pages and the editor itself). */
+.rich-content :where(h2, h3, h4) {
+  color: var(--color-ink);
+  font-weight: 700;
+  line-height: 1.3;
+  margin-top: 1.6em;
+}
+.rich-content :where(h2) {
+  font-size: 1.5em;
+}
+.rich-content :where(h3) {
+  font-size: 1.25em;
+}
+.rich-content :where(h4) {
+  font-size: 1.1em;
+}
+.rich-content > :where(:first-child) {
+  margin-top: 0;
+}
+.rich-content :where(ul) {
+  list-style: disc;
+  padding-left: 1.5em;
+}
+.rich-content :where(ol) {
+  list-style: decimal;
+  padding-left: 1.5em;
+}
+.rich-content :where(li + li) {
+  margin-top: 0.4em;
+}
+.rich-content :where(a) {
+  color: var(--color-brand-600);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.rich-content :where(blockquote) {
+  border-left: 3px solid var(--color-brand-600);
+  padding-left: 1em;
+  font-style: italic;
+}
+.rich-content :where(hr) {
+  border: 0;
+  border-top: 1px solid var(--color-line);
+}
+.rich-content {
+  display: flow-root;
+  overflow-wrap: anywhere;
+}
+.rich-content :where(img:not(.ProseMirror-separator)) {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+  vertical-align: middle;
+}
+.rich-content > :where(img) {
+  display: block;
+}
+.rich-content :where(mark) {
+  background: #fef08a;
+  color: inherit;
+  border-radius: 0.15em;
+  padding-inline: 0.1em;
+}
+/* Let the inline resize view share the text line and keep its handles around the image. */
+.rich-content [data-resize-container] {
+  width: fit-content;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.rich-content [data-resize-wrapper] {
+  min-width: 0;
+}
+.rich-content [data-resize-container] img {
+  display: block;
+  height: auto !important;
+}
+.rich-content
+  :is(
+    img[data-image-wrap='left']:not([data-resize-wrapper] img),
+    [data-resize-container]:has(img[data-image-wrap='left'])
+  ) {
+  float: left;
+  max-width: 50%;
+  margin: 0 0.85em 0.4em 0;
+}
+.rich-content
+  :is(
+    img[data-image-wrap='right']:not([data-resize-wrapper] img),
+    [data-resize-container]:has(img[data-image-wrap='right'])
+  ) {
+  float: right;
+  max-width: 50%;
+  margin: 0 0 0.4em 0.85em;
+}
+/* Word-style handles: shown on the selected picture, at its corners and the middle of each side. */
+.rich-content [data-resize-handle] {
+  display: none;
+  z-index: 2;
+  width: 10px;
+  height: 10px;
+  border: 1px solid #6b7280;
+  border-radius: 999px;
+  background: #fff;
+}
+.rich-content .ProseMirror-selectednode [data-resize-handle] {
+  display: block;
+}
+.rich-content [data-resize-handle='top-left'] {
+  transform: translate(-50%, -50%);
+  cursor: nwse-resize;
+}
+.rich-content [data-resize-handle='top-right'] {
+  transform: translate(50%, -50%);
+  cursor: nesw-resize;
+}
+.rich-content [data-resize-handle='bottom-left'] {
+  transform: translate(-50%, 50%);
+  cursor: nesw-resize;
+}
+.rich-content [data-resize-handle='bottom-right'] {
+  transform: translate(50%, 50%);
+  cursor: nwse-resize;
+}
+/* Side handles: the resize view stretches them along the side; make them dots in its middle. */
+.rich-content [data-resize-handle='top'],
+.rich-content [data-resize-handle='bottom'] {
+  left: 50% !important;
+  right: auto !important;
+  cursor: ns-resize;
+}
+.rich-content [data-resize-handle='top'] {
+  transform: translate(-50%, -50%);
+}
+.rich-content [data-resize-handle='bottom'] {
+  transform: translate(-50%, 50%);
+}
+.rich-content [data-resize-handle='left'],
+.rich-content [data-resize-handle='right'] {
+  top: 50% !important;
+  bottom: auto !important;
+  cursor: ew-resize;
+}
+.rich-content [data-resize-handle='left'] {
+  transform: translate(-50%, -50%);
+}
+.rich-content [data-resize-handle='right'] {
+  transform: translate(50%, -50%);
+}
+.rich-content :where(table) {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92em;
+}
+.rich-content :where(th, td) {
+  border: 1px solid var(--color-line);
+  padding: 0.5em 0.75em;
+  vertical-align: top;
+  text-align: left;
+}
+.rich-content :where(th) {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.rich-content :where(th, td) > :where(p) {
+  margin: 0;
+}
+/* Editor only: the selected image and selected table cells. */
+.rich-content .ProseMirror-selectednode {
+  outline: 1px solid #6b7280;
+}
+.rich-content .selectedCell {
+  background: var(--color-brand-50);
+}
+.rich-content .tableWrapper {
+  overflow-x: auto;
+}
+.rich-content :where(th, td) {
+  position: relative;
+}
+.rich-content .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: -2px;
+  width: 4px;
+  background: var(--color-brand-600);
+  pointer-events: none;
+}
+.rich-content.resize-cursor {
+  cursor: col-resize;
+}
+/* Tables wider than a phone scroll sideways instead of stretching the page. */
+@media (max-width: 48rem) {
+  .rich-content :where(table) {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+/*
+ * Dark mode. Components use colour tokens (surface, canvas, ink, line, brand-*), so the
+ * theme only redefines those tokens. The choice lives on <html data-admin-theme>, set
+ * before paint by the admin layout so the page never flashes the wrong theme. */
+html[data-admin-theme='dark'] .admin {
+  color-scheme: dark;
+  --color-canvas: #0c1613;
+  --color-surface: #14211d;
+  --dropdown-surface: var(--color-surface);
+  --color-ink: #e7f0ea;
+  --color-ink-soft: #bccbc2;
+  --color-ink-muted: #8fa399;
+  --color-line: #253630;
+  --color-line-strong: #354a41;
+  --color-brand-50: #172d27;
+  --color-brand-100: #1c3a32;
+  --color-brand-200: #285043;
+  --color-brand-600: #12927a;
+  --color-brand-700: #0f7c68;
+  --color-brand-800: #9fd6ad;
+  --color-gold-soft: #3b3221;
+  --color-gold-ink: #ead499;
+  --color-danger: #e5675e;
+  --color-danger-soft: #3a1d1b;
+  --shadow-hairline: 0 1px 2px rgb(0 0 0 / 35%);
+  --shadow-lift: 0 12px 28px -14px rgb(0 0 0 / 60%);
+  --shadow-float: 0 30px 60px -24px rgb(0 0 0 / 70%);
 }

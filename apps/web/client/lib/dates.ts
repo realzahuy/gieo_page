@@ -41,6 +41,8 @@ export const timingLabels: Record<EventTiming, string> = {
 
 /** Estimated reading time for Vietnamese prose (~220 words per minute). */
 export function readingMinutes(text: string | null | undefined) {
-  const words = text?.trim().split(/\s+/).filter(Boolean).length ?? 0;
+  // Content may be editor HTML: count the words, not the tags.
+  const plain = text?.replace(/<[^>]*>/g, ' ');
+  const words = plain?.trim().split(/\s+/).filter(Boolean).length ?? 0;
   return Math.max(1, Math.round(words / 220));
 }

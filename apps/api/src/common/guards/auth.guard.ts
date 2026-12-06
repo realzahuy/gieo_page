@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { environment } from '../../config/environment';
+import { isAllowedOrigin } from '../../config/environment';
 import { AuthContextService } from '../services/auth-context.service';
 import { SecurityService } from '../services/security.service';
 import type { AuthenticatedRequest } from '../types/auth.types';
@@ -35,7 +35,7 @@ export class AuthGuard implements CanActivate {
   }
 
   private verifyCsrf(request: Request, csrfHash: string) {
-    if (request.headers.origin !== environment.webOrigin) {
+    if (!isAllowedOrigin(request.headers.origin)) {
       throw new ForbiddenException({
         code: 'ORIGIN_DENIED',
         message: 'Nguồn request không hợp lệ.',

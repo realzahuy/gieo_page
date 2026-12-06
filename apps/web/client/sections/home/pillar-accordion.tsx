@@ -4,14 +4,13 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { cn } from '@gieo/ui';
-import type { HeritageImageKey } from '@/lib/heritage';
 import { Picture } from '@/client/components/media/picture';
 
 export type PillarPanel = {
   title: string;
   description: string;
   href?: string | undefined;
-  image: HeritageImageKey;
+  src?: string | undefined;
 };
 
 /** Pointer must rest this long on a panel before it opens, so sweeping across is calm. */
@@ -45,15 +44,20 @@ export function PillarAccordion({ items }: { items: PillarPanel[] }) {
         const body = (
           <>
             <Picture
-              fallback={item.image}
-              caption="none"
+              src={item.src}
               fill
               sizes="(min-width: 64rem) 45vw, 100vw"
               className="-z-20"
-              imageClassName={cn(
-                'transition-[scale,filter] duration-[2000ms] ease-gentle group-hover/panel:scale-[1.04]',
-                !isOpen && 'lg:brightness-80 lg:grayscale-[0.6]',
+              imageClassName="transition-[scale] duration-[2000ms] ease-gentle group-hover/panel:scale-[1.04]"
+            />
+            {/* Closed panels are dimmed by an overlay (opacity is cheap to animate; filters on
+                large photos are not). */}
+            <span
+              className={cn(
+                'bg-brand-950/45 absolute inset-0 -z-10 hidden transition-opacity duration-700 lg:block',
+                isOpen ? 'opacity-0' : 'opacity-100',
               )}
+              aria-hidden="true"
             />
             <span
               className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_51_43/0.2)_0%,rgb(0_51_43/0.55)_45%,rgb(0_32_27/0.95)_100%)]"
@@ -61,16 +65,15 @@ export function PillarAccordion({ items }: { items: PillarPanel[] }) {
             />
             <span
               className={cn(
-                'text-gold ease-gentle absolute top-5 left-5 text-xl font-semibold tabular-nums transition-[left,translate] duration-[1100ms] lg:top-8',
-                isOpen ? 'lg:left-8 lg:translate-x-0' : 'lg:left-1/2 lg:-translate-x-1/2',
+                'text-gold absolute top-5 left-5 text-xl font-semibold tabular-nums lg:top-8 lg:left-8',
               )}
             >
               {String(i + 1).padStart(2, '0')}
             </span>
             <span
               className={cn(
-                'text-frost absolute bottom-8 left-1/2 hidden -translate-x-1/2 rotate-180 text-[1.375rem] font-semibold whitespace-nowrap transition-opacity duration-500 [writing-mode:vertical-rl] lg:block',
-                isOpen ? 'opacity-0' : 'opacity-100 delay-300',
+                'text-frost absolute bottom-8 left-1/2 hidden -translate-x-1/2 rotate-180 text-[1.375rem] font-semibold whitespace-nowrap transition-opacity [writing-mode:vertical-rl] lg:block',
+                isOpen ? 'opacity-0 duration-200' : 'opacity-100 delay-300 duration-500',
               )}
               aria-hidden="true"
             >
@@ -78,10 +81,10 @@ export function PillarAccordion({ items }: { items: PillarPanel[] }) {
             </span>
             <span
               className={cn(
-                'ease-gentle grid gap-3 transition-[opacity,translate] lg:w-[min(34rem,100%)]',
+                'ease-gentle grid gap-3 transition-[opacity,translate] lg:w-[min(34rem,38vw)]',
                 isOpen
-                  ? 'opacity-100 duration-700 lg:translate-y-0 lg:delay-[350ms]'
-                  : 'duration-300 lg:translate-y-6 lg:opacity-0',
+                  ? 'opacity-100 duration-500 lg:translate-y-0 lg:delay-[300ms]'
+                  : 'duration-200 lg:translate-y-4 lg:opacity-0',
               )}
             >
               <h3 className="text-h3">{item.title}</h3>
@@ -101,7 +104,7 @@ export function PillarAccordion({ items }: { items: PillarPanel[] }) {
           <li
             key={item.title}
             className={cn(
-              'ease-gentle min-w-0 transition-[flex-grow] duration-[1100ms] sm:max-lg:last:odd:col-span-full lg:flex-[1_1_0]',
+              'min-w-0 transition-[flex-grow] duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] sm:max-lg:last:odd:col-span-full lg:flex-[1_1_0]',
               isOpen && 'lg:grow-[4.2]',
             )}
             data-reveal

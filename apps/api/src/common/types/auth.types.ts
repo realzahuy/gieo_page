@@ -1,4 +1,4 @@
-import type { MemberStatus, ScopeType } from '@gieo/database';
+import type { ScopeType } from '@gieo/database';
 import type { Request } from 'express';
 
 export type RoleAssignment = {
@@ -12,8 +12,6 @@ export type AuthUser = {
   id: string;
   email: string;
   fullName: string;
-  memberId: string | null;
-  memberStatus: MemberStatus | null;
   permissions: Set<string>;
   assignments: RoleAssignment[];
 };

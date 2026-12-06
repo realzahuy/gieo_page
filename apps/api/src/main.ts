@@ -2,20 +2,25 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/http-exception.filter';
-import { environment } from './config/environment';
+import { environment, isAllowedOrigin } from './config/environment';
 
 async function bootstrap() {
   // Keep startup output concise while retaining errors and warnings.
-  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: ['error', 'warn'],
+  });
+  // Article HTML from the editor (with tables) can exceed the 100 KB default.
+  app.useBodyParser('json', { limit: '1mb' });
   app.use((request: Request, response: Response, next: NextFunction) => {
     response.setHeader('x-request-id', randomUUID());
-    if (request.headers.origin && request.headers.origin !== environment.webOrigin) {
+    if (request.headers.origin && !isAllowedOrigin(request.headers.origin)) {
       response.status(403).json({ code: 'ORIGIN_DENIED', message: 'Nguồn request không hợp lệ.' });
       return;
     }
@@ -26,7 +31,7 @@ async function bootstrap() {
   );
   app.use(cookieParser());
   app.enableCors({
-    origin: environment.webOrigin,
+    origin: [...environment.webOrigins],
     credentials: true,
     allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'X-Request-Id'],
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],

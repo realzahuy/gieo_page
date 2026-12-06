@@ -34,7 +34,6 @@ export function PostCard({
   variant?: Variant | undefined;
   index?: number | undefined;
 }) {
-  const category = post.categories?.[0]?.category.name ?? 'Tin tức GIEO';
   const layout = layouts[variant];
   return (
     <Link
@@ -46,9 +45,7 @@ export function PostCard({
     >
       <Picture
         src={post.coverImageUrl}
-        fallback="dong-son"
         alt=""
-        caption={variant === 'row' ? 'none' : 'credit'}
         zoom
         sizes={
           variant === 'lead' ? '(min-width: 64rem) 55vw, 100vw' : '(min-width: 64rem) 22vw, 50vw'
@@ -58,13 +55,13 @@ export function PostCard({
       <div className="grid gap-3">
         <p className="text-micro text-ink-muted flex flex-wrap items-center gap-x-4 gap-y-2">
           <span className="text-brand-800 font-semibold tracking-[0.06em] uppercase">
-            {category}
+            {post.category.name}
           </span>
-          <time dateTime={post.publishedAt ?? undefined}>{formatDate(post.publishedAt)}</time>
+          <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
         </p>
         <h3
           className={cn(
-            'ease-gentle underline decoration-transparent decoration-1 underline-offset-[0.2em] transition-[text-decoration-color] duration-500 group-hover/card:decoration-current',
+            'group-hover/card:text-brand-600 transition-colors duration-500',
             layout.title,
           )}
         >

@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Button } from '@gieo/ui';
+import { ArrowLeft } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
-import { AuthHeading } from './auth-heading';
+import { Button, Notice } from './admin/ui';
+import { AuthHeading, AuthInput, PasswordInput } from './auth-heading';
+import { PASSWORD_HINT, PASSWORD_MIN } from '@/lib/password';
 
 export function PasswordForm({ token }: { token?: string | undefined }) {
   const resetting = Boolean(token);
@@ -31,11 +33,11 @@ export function PasswordForm({ token }: { token?: string | undefined }) {
       );
       setMessage(
         resetting
-          ? 'Mật khẩu đã được đặt lại. Các phiên đăng nhập trước đã được thu hồi.'
-          : (result.message ?? 'Yêu cầu đã được tiếp nhận.'),
+          ? 'Đã đổi mật khẩu. Hãy đăng nhập lại.'
+          : (result.message ?? 'Nếu email tồn tại, bạn sẽ nhận được hướng dẫn.'),
       );
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : 'Không thể xử lý yêu cầu.');
+      setError(reason instanceof ApiError ? reason.message : 'Không xử lý được.');
     } finally {
       setPending(false);
     }
@@ -44,49 +46,34 @@ export function PasswordForm({ token }: { token?: string | undefined }) {
   return (
     <>
       <AuthHeading
-        eyebrow="BẢO MẬT TÀI KHOẢN"
-        title={resetting ? 'Đặt mật khẩu mới' : 'Khôi phục mật khẩu'}
-        description={
-          resetting
-            ? 'Liên kết chỉ dùng một lần. Sau khi đổi mật khẩu, bạn cần đăng nhập lại.'
-            : 'Nhập email để nhận hướng dẫn nếu tài khoản tồn tại. Hệ thống không tiết lộ trạng thái email.'
-        }
+        title={resetting ? 'Đặt mật khẩu mới' : 'Quên mật khẩu'}
+        description={resetting ? 'Liên kết chỉ dùng được một lần.' : undefined}
       />
-      <form className="grid gap-4" onSubmit={submit}>
-        {resetting ? (
-          <label className="form-field">
-            <span className="form-label">Mật khẩu mới</span>
-            <input
-              className="form-input"
-              name="password"
-              type="password"
+      {message ? (
+        <Notice tone="success">{message}</Notice>
+      ) : (
+        <form className="grid gap-4" onSubmit={submit}>
+          {resetting ? (
+            <PasswordInput
+              label="Mật khẩu mới"
               autoComplete="new-password"
-              minLength={12}
-              required
+              minLength={PASSWORD_MIN}
+              hint={PASSWORD_HINT}
             />
-            <span className="form-hint">Tối thiểu 12 ký tự, có cả chữ và số.</span>
-          </label>
-        ) : (
-          <label className="form-field">
-            <span className="form-label">Email</span>
-            <input className="form-input" name="email" type="email" autoComplete="email" required />
-          </label>
-        )}
-        {error ? (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-        {message ? (
-          <p className="form-success" role="status">
-            {message}
-          </p>
-        ) : null}
-        <Button loading={pending} type="submit">
-          {resetting ? 'Đặt lại mật khẩu' : 'Gửi hướng dẫn'}
-        </Button>
-      </form>
-      <Link className="button-link mt-6" href="/login">
+          ) : (
+            <AuthInput label="Email" name="email" type="email" autoComplete="email" required />
+          )}
+          <Notice>{error}</Notice>
+          <Button type="submit" loading={pending} className="min-h-12 text-base">
+            {resetting ? 'Đổi mật khẩu' : 'Gửi'}
+          </Button>
+        </form>
+      )}
+      <Link
+        href="/login"
+        className="text-small text-ink-soft hover:text-brand-800 mt-8 inline-flex items-center gap-1.5 font-semibold transition-colors duration-300"
+      >
+        <ArrowLeft size={16} aria-hidden="true" />
         Quay lại đăng nhập
       </Link>
     </>

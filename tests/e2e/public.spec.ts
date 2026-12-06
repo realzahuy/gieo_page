@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { createPrismaAdapter, PrismaClient } from '../../packages/database';
 
 test('public content comes from the seeded CMS and remains responsive', async ({ page }) => {
   await page.goto('/');
@@ -7,7 +9,7 @@ test('public content comes from the seeded CMS and remains responsive', async ({
   await expect(page.getByText('Năm trụ cột, một hành trình chung')).toBeVisible();
   await expect(
     page.getByText(
-      'Các dự án sẽ xuất hiện sau khi tên, vai trò, trạng thái và quyền công bố được xác nhận.',
+      'Các dự án sẽ xuất hiện sau khi được công bố.',
     ),
   ).toBeVisible();
   await page.screenshot({ path: '.artifacts/home-desktop.png', fullPage: true });
@@ -27,19 +29,55 @@ test('public content comes from the seeded CMS and remains responsive', async ({
   expect(overflow).toBe(false);
 });
 
-test('contact form writes a real request and returns its database code', async ({ page }) => {
-  const email = `e2e-${Date.now()}@test.local`;
-  await page.goto('/contact');
-  await page.getByLabel('Họ tên *').fill('Ngưởi kiểm thử E2E');
-  await page.getByLabel('Đơn vị / tổ chức').fill('KIỂM THỬ TỰ ĐỘNG');
-  await page.getByLabel('Email *').fill(email);
-  await page.getByLabel('Nhu cầu *').selectOption({ label: 'Hợp tác tổ chức' });
-  await page
-    .getByLabel('Nội dung chi tiết *')
-    .fill('Nội dung kiểm thử form liên hệ thật trên PostgreSQL.');
-  await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Gửi thông tin kết nối' }).click();
-  await expect(page.getByText(/Mã yêu cầu: GIEO-CONTACT-/)).toBeVisible();
+test('contact form saves a request and admin can mark it as responded', async ({ page }) => {
+  const databaseUrl = new URL(process.env.DATABASE_URL!);
+  expect(databaseUrl.pathname).toBe('/gieo_test');
+  const prisma = new PrismaClient({ adapter: createPrismaAdapter(databaseUrl.toString()) });
+  const email = 'e2e-' + randomUUID() + '@test.local';
+  const message = 'Nội dung kiểm thử form liên hệ thật trên PostgreSQL.';
+  try {
+    await page.goto('/contact');
+    await page.getByLabel('Họ tên').fill('Người kiểm thử E2E');
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Nội dung chi tiết').fill(message);
+    await expect(page.getByLabel('Điện thoại')).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Nhu cầu' })).toHaveCount(0);
+    await page.getByRole('checkbox').check();
+    const submitted = page.waitForResponse((response) => response.url().endsWith('/public/contacts'));
+    await page.getByRole('button', { name: 'Gửi thông tin kết nối' }).click();
+    const response = await submitted;
+    expect(response.ok()).toBe(true);
+    expect(await response.json()).toEqual({
+      accepted: true,
+      message: 'GIEO đã tiếp nhận thông tin kết nối của bạn.',
+    });
+    await expect(page.locator('form').getByRole('status')).toBeVisible();
+    const saved = await prisma.contact.findFirstOrThrow({ where: { email } });
+    expect(saved).toMatchObject({ email, message, status: 'NEW' });
+
+    await page.goto('/login');
+    await page.getByLabel('Email').fill(process.env.SEED_ADMIN_EMAIL!);
+    await page.getByLabel('Mật khẩu', { exact: true }).fill(process.env.SEED_ADMIN_PASSWORD!);
+    await page.getByRole('button', { name: 'Đăng nhập' }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+    await page.goto('/admin/contact');
+    await page.getByRole('searchbox', { name: 'Tìm kiếm', exact: true }).fill(email);
+    await page.getByRole('button').filter({ hasText: email }).click();
+    const detail = page.getByRole('dialog', { name: 'Liên hệ' });
+    await expect(detail.getByLabel('Email')).toHaveValue(email);
+    await expect(detail.getByLabel('Nội dung')).toHaveValue(message);
+    await expect(detail.getByLabel('Nội dung')).not.toBeEditable();
+    await detail.getByRole('combobox', { name: 'Trạng thái' }).click();
+    await page.getByRole('option', { name: 'Đã phản hồi', exact: true }).click();
+    await detail.getByRole('button', { name: 'Lưu', exact: true }).click();
+    await expect(detail).toHaveCount(0);
+    await expect(prisma.contact.findUnique({ where: { id: saved.id } })).resolves.toMatchObject({
+      status: 'RESPONDED',
+    });
+  } finally {
+    await prisma.contact.deleteMany({ where: { email } });
+    await prisma.$disconnect();
+  }
 });
 
 test('legacy Vietnamese routes redirect to their English equivalents', async ({ page }) => {
@@ -54,11 +92,8 @@ test('legacy Vietnamese routes redirect to their English equivalents', async ({ 
 test('legal registration gate is real and no mock form appears', async ({ page }) => {
   await page.goto('/register');
   await expect(page.getByRole('heading', { name: 'Đăng ký chưa được mở' })).toBeVisible();
-  await expect(
-    page.getByText(
-      'Trong thời gian chờ mở đăng ký, bạn vẫn có thể chia sẻ ý tưởng hoặc gửi lời kết nối tới GIEO.',
-    ),
-  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Liên hệ GIEO' })).toHaveAttribute('href', '/contact');
+  await expect(page.getByRole('button', { name: 'Tạo tài khoản' })).toHaveCount(0);
 });
 
 test('header hides login/join clutter and expands search inline', async ({ page }) => {

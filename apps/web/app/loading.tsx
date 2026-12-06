@@ -2,27 +2,24 @@
 import { usePathname } from 'next/navigation';
 import { PageSkeleton } from '@/client/components/feedback/page-skeleton';
 
-/** Workspace areas (Admin, Portal, Auth) keep their own loading styling. */
-const WORKSPACE = /^\/(admin|portal|login|register|forgot-password|verify-email)(\/|$)/;
+/** Workspace areas (Admin, Portal, Auth) get a quiet spinner instead of the page skeleton. */
+const WORKSPACE = /^\/(admin|portal|login|forgot-password)(\/|$)/;
 
 export default function Loading() {
   const pathname = usePathname();
-  if (!WORKSPACE.test(pathname ?? ''))
-    return (
-      <div className="site bg-canvas font-gieo text-body text-ink min-h-svh antialiased">
-        <PageSkeleton />
-      </div>
-    );
   return (
-    <main className="container-site section-space" aria-label="Đang tải nội dung" aria-busy="true">
-      <div className="skeleton h-4 w-36" />
-      <div className="skeleton mt-6 h-14 max-w-2xl" />
-      <div className="skeleton mt-4 h-5 max-w-xl" />
-      <div className="mt-12 grid gap-4 md:grid-cols-3">
-        {[0, 1, 2].map((item) => (
-          <div className="skeleton h-52" key={item} />
-        ))}
-      </div>
-    </main>
+    <div className="site bg-canvas font-gieo text-body text-ink min-h-svh antialiased">
+      {WORKSPACE.test(pathname ?? '') ? (
+        <main
+          className="grid min-h-svh place-items-center"
+          aria-label="Đang tải nội dung"
+          aria-busy="true"
+        >
+          <span className="border-line border-t-brand-600 size-8 animate-spin rounded-full border-[3px]" />
+        </main>
+      ) : (
+        <PageSkeleton />
+      )}
+    </div>
   );
 }

@@ -1,27 +1,32 @@
 import type { CmsPage, GieoEvent, Post, Project, PublicMember } from '@/lib/types';
 
-export type { CmsPage, GieoEvent, Post, Project, PublicMember, Section } from '@/lib/types';
-export type { NavigationItem, PublicLayout } from '@/lib/layout';
-
-export type Category = { name: string; slug: string };
+export type {
+  Category,
+  CmsPage,
+  GieoEvent,
+  PageLink,
+  PageProps,
+  PageSlug,
+  Post,
+  Project,
+  PublicMember,
+} from '@/lib/types';
+export type { FooterColumn, NavigationItem, PublicLayout, SiteSettings } from '@/lib/layout';
 
 export type Partner = {
   id: string;
   name: string;
   logoUrl: string | null;
-  websiteUrl?: string | null | undefined;
 };
 
 export type HomeStats = {
   members: number;
   projects: number;
   completedEvents: number;
-  approvedHours: number;
-  chapters: number;
 };
 
 export type HomeData = {
-  page: CmsPage;
+  page: CmsPage<'home'>;
   projects: Project[];
   events: GieoEvent[];
   members: PublicMember[];
@@ -30,37 +35,18 @@ export type HomeData = {
   stats: HomeStats;
 };
 
-export type Milestone = {
-  id: string;
-  title: string;
-  description: string | null;
-  dueAt: string | null;
-  completedAt: string | null;
-};
-
 export type ProjectDetail = Project & {
-  seoTitle?: string | null | undefined;
-  seoDescription?: string | null | undefined;
-  milestones: Milestone[];
+  updatedAt?: string | null | undefined;
   events: GieoEvent[];
-  posts: Array<{ post: Post }>;
 };
 
-export type PostDetail = Omit<Post, 'categories'> & {
+export type PostDetail = Post & {
   content: string;
-  seoTitle?: string | null | undefined;
-  seoDescription?: string | null | undefined;
-  sourceUrl?: string | null | undefined;
-  sourceName?: string | null | undefined;
-  author: { fullName: string };
-  categories: Array<{ categoryId: string; category: Category }>;
   related: Post[];
 };
 
 export type EventDetail = GieoEvent & {
   content: string;
-  seoTitle?: string | null | undefined;
-  seoDescription?: string | null | undefined;
   coverImageUrl?: string | null | undefined;
   project?: { name: string; slug: string } | null | undefined;
   _count: { registrations: number };
@@ -74,13 +60,3 @@ export type Paginated<T> = {
 };
 
 export type SearchResults = { projects: Project[]; events: GieoEvent[]; posts: Post[] };
-
-export type Verification = {
-  valid: boolean;
-  type: 'MEMBER' | 'CERTIFICATE';
-  status: string;
-  code: string;
-  fullName: string;
-  title?: string | null | undefined;
-  issuedAt?: string | null | undefined;
-} | null;

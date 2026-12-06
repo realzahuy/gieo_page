@@ -1,106 +1,60 @@
 enum RegistrationStatus {
   CONFIRMED
-  WAITLIST
-  CANCELLED
   ATTENDED
-  ABSENT
 }
 
-enum CheckInType {
-  IN
-  OUT
+model EventCategory {
+  id     String  @id @default(uuid()) @db.Uuid
+  name   String  @unique
+  events Event[]
 }
 
 model Event {
   id                   String              @id @default(uuid()) @db.Uuid
-  slug                 String
-  locale               Locale              @default(VI)
-  translationKey       String
+  slug                 String              @unique
   title                String
   summary              String              @db.Text
   content              String              @db.Text
   coverImageUrl        String?
   venue                String?
-  province             String?
   startsAt             DateTime?
   endsAt               DateTime?
-  registrationDeadline DateTime?
   capacity             Int?
-  guestAllowed         Boolean             @default(true)
-  publishStatus        PublishStatus       @default(DRAFT)
-  featured             Boolean             @default(false)
   projectId            String?             @db.Uuid
   categoryId           String?             @db.Uuid
-  seoTitle             String?
-  seoDescription       String?             @db.Text
   version              Int                 @default(1)
-  createdAt            DateTime            @default(now())
   updatedAt            DateTime            @updatedAt
   project              Project?            @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  category             Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  category             EventCategory?      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   registrations        EventRegistration[]
-  posts                EventPost[]
-  contributions        Contribution[]
-  certificates         Certificate[]
 
-  @@unique([slug, locale])
-  @@index([publishStatus, startsAt])
-}
-
-model EventPost {
-  eventId String @db.Uuid
-  postId  String @db.Uuid
-  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  post    Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
-
-  @@id([eventId, postId])
+  @@index([startsAt])
 }
 
 model EventRegistration {
-  id                  String             @id @default(uuid()) @db.Uuid
-  eventId             String             @db.Uuid
-  memberId            String?            @db.Uuid
-  fullName            String
-  email               String
-  phone               String?
-  organization        String?
-  attendeeRole        String?
-  participationChoice String?
-  status              RegistrationStatus @default(CONFIRMED)
-  tokenHash           String             @unique
-  tokenCiphertext     String?
-  consentAt           DateTime
-  createdAt           DateTime           @default(now())
-  updatedAt           DateTime           @updatedAt
-  event               Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  member              Member?            @relation(fields: [memberId], references: [id], onDelete: SetNull)
-  checkins            EventCheckIn[]
-  feedback            EventFeedback?
+  id              String             @id @default(uuid()) @db.Uuid
+  eventId         String             @db.Uuid
+  fullName        String
+  email           String
+  phone           String?
+  organization    String?
+  attendeeRole    String?
+  status          RegistrationStatus @default(CONFIRMED)
+  tokenHash       String             @unique
+  tokenCiphertext String?
+  consentAt       DateTime
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  event           Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  checkin         EventCheckIn?
 
   @@unique([eventId, email])
   @@index([eventId, status])
 }
 
 model EventCheckIn {
-  id             String            @id @default(uuid()) @db.Uuid
-  registrationId String            @db.Uuid
-  type           CheckInType
-  scannedById    String            @db.Uuid
-  manual         Boolean           @default(false)
-  reason         String?
-  createdAt      DateTime          @default(now())
-  registration   EventRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
-  scannedBy      User              @relation(fields: [scannedById], references: [id], onDelete: Restrict)
-
-  @@unique([registrationId, type])
-  @@index([createdAt])
-}
-
-model EventFeedback {
-  id             String            @id @default(uuid()) @db.Uuid
-  registrationId String            @unique @db.Uuid
-  rating         Int
-  comment        String?           @db.Text
-  createdAt      DateTime          @default(now())
+  registrationId String            @id @db.Uuid
+  checkedInAt    DateTime          @default(now())
+  checkedOutAt   DateTime?
   registration   EventRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
 }

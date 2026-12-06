@@ -1,72 +1,64 @@
 import type { CSSProperties } from 'react';
-import type { Section } from '@/client/types/content';
-import { DrumPattern } from '@/client/components/media/drum-pattern';
+import type { PageLink, PageProps } from '@/client/types/content';
+import { Kicker } from '@/client/components/layout/section';
 import { TextReveal } from '@/client/components/motion/text-reveal';
 import { LinkButton } from '@/client/components/ui/button';
-import { Eyebrow } from '@/client/components/ui/eyebrow';
-
-type Action = { label: string; href: string };
 
 /**
- * Closing invitation band used at the end of the homepage and CMS pages. Registration
- * links are hidden while membership registration is closed, so no CTA leads to a dead end.
+ * Closing invitation used at the end of CMS pages (`cta` props): a rounded green panel on
+ * the page background, set apart from the darker footer below it.
  */
 export function ClosingCta({
+  id,
   section,
-  registrationOpen,
   fallbackActions = [{ label: 'Kết nối với GIEO', href: '/contact' }],
 }: {
-  section: Section;
-  registrationOpen: boolean;
-  fallbackActions?: Action[] | undefined;
+  id: string;
+  section: PageProps<'about'>['cta'];
+  fallbackActions?: PageLink[] | undefined;
 }) {
-  const actions = ((section.content.actions ?? []) as Action[]).filter(
-    (action) => registrationOpen || action.href !== '/register',
-  );
+  const { actions } = section;
   const merged = [
     ...actions,
     ...fallbackActions.filter((a) => !actions.some((b) => b.href === a.href)),
   ].slice(0, 2);
 
   return (
-    <section
-      className="tone-dark from-brand-600 to-brand-800 text-frost relative isolate overflow-hidden bg-linear-135 py-[clamp(2.5rem,2rem+2vw,3.5rem)]"
-      aria-labelledby={`${section.key}-cta`}
-    >
-      <DrumPattern className="absolute top-1/2 right-[clamp(-22rem,-14vw,-8rem)] -z-10 w-[clamp(28rem,62vw,60rem)] -translate-y-1/2 text-white/15" />
-      <div className="shell grid gap-6">
-        {section.eyebrow ? (
-          <Eyebrow reveal="fade" white>
-            {section.eyebrow}
-          </Eyebrow>
-        ) : null}
-        <TextReveal
-          id={`${section.key}-cta`}
-          text={section.title ?? ''}
-          className="text-h1 max-w-[16ch]"
+    <section className="pt-2 pb-[clamp(2rem,1.5rem+2vw,3.5rem)]" aria-labelledby={`${id}-cta`}>
+      <div
+        className="shell rounded-card tone-dark text-frost relative isolate grid items-center gap-x-[clamp(1.5rem,1rem+2vw,3rem)] gap-y-6 overflow-hidden bg-[#09584a] px-[clamp(1.5rem,1rem+2.5vw,3.5rem)] py-[clamp(1.75rem,1.25rem+2vw,3rem)] lg:grid-cols-[minmax(0,1fr)_auto]"
+        data-reveal
+      >
+        <div
+          aria-hidden="true"
+          className="bg-brand-400/30 absolute -top-32 -right-24 -z-10 size-[24rem] rounded-full blur-3xl"
         />
-        <div className="grid items-end gap-x-[clamp(1rem,0.6rem+1.4vw,2rem)] gap-y-6 lg:grid-cols-[minmax(0,1fr)_auto]">
-          {section.content.body ? (
+        <div className="grid gap-2">
+          {/* Gold lacks contrast on this green, so the soft tint is used here. */}
+          {section.eyebrow ? (
+            <Kicker className="on-dark:text-gold-soft">{section.eyebrow}</Kicker>
+          ) : null}
+          <TextReveal id={`${id}-cta`} text={section.title} className="text-h3 max-w-[24ch]" />
+          {section.description ? (
             <p
-              className="text-lead max-w-[52ch] text-white"
+              className="text-frost/80 max-w-[56ch]"
               data-reveal
               style={{ '--i': 2 } as CSSProperties}
             >
-              {section.content.body}
+              {section.description}
             </p>
           ) : null}
-          <div className="flex flex-wrap gap-3" data-reveal style={{ '--i': 3 } as CSSProperties}>
-            {merged.map((action, index) => (
-              <LinkButton
-                key={action.href}
-                href={action.href}
-                size="lg"
-                variant={index === 0 ? 'gold' : 'outline-light'}
-              >
-                {action.label}
-              </LinkButton>
-            ))}
-          </div>
+        </div>
+        <div className="flex flex-wrap gap-3" data-reveal style={{ '--i': 3 } as CSSProperties}>
+          {merged.map((action, index) => (
+            <LinkButton
+              key={action.href}
+              href={action.href}
+              variant={index === 0 ? 'gold' : 'outline-light'}
+            >
+              {action.label}
+            </LinkButton>
+          ))}
         </div>
       </div>
     </section>
