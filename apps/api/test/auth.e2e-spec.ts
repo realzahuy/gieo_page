@@ -10,7 +10,7 @@ import cookieParser from 'cookie-parser';
 import argon2 from 'argon2';
 import { createPrismaAdapter, PrismaClient } from '@gieo/database';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
+import { AppModule } from '../src/app.module.js';
 
 const requireFixture = createRequire(resolve(process.cwd(), 'package.json'));
 const { createS3Fixture } = requireFixture('../../scripts/test-s3.cjs') as {

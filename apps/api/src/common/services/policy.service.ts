@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { ScopeType } from '@gieo/database';
-import type { AuthUser } from '../types/auth.types';
+import type { AuthUser } from '../types/auth.types.js';
 
 @Injectable()
 export class PolicyService {

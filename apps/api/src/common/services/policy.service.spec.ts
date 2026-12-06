@@ -1,6 +1,6 @@
 import { ScopeType } from '@gieo/database';
-import { PolicyService } from './policy.service';
-import type { AuthUser } from '../types/auth.types';
+import { PolicyService } from './policy.service.js';
+import type { AuthUser } from '../types/auth.types.js';
 
 const service = new PolicyService();
 const user: AuthUser = {

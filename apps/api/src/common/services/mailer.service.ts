@@ -3,9 +3,9 @@ import { resolve } from 'node:path';
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { createTransport, type Transporter } from 'nodemailer';
 import * as QRCode from 'qrcode';
-import { PrismaService } from '../../prisma/prisma.service';
-import { environment } from '../../config/environment';
-import { SecurityService } from './security.service';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { environment } from '../../config/environment.js';
+import { SecurityService } from './security.service.js';
 
 /**
  * A QR code drawn in the HTML body as table cells with background colours, not as an image:

@@ -8,12 +8,12 @@ import {
 import { isPageSlug, pagePropsJsonSchema, parsePageProps, Prisma } from '@gieo/database';
 import { isUUID } from 'class-validator';
 import sanitizeHtml from 'sanitize-html';
-import { PolicyService } from '../../common/services/policy.service';
-import type { AuthUser } from '../../common/types/auth.types';
-import { stripTags } from '../../common/utils/strip-tags';
-import { PrismaService } from '../../prisma/prisma.service';
-import { MediaService } from '../media/media.service';
-import { resourceRegistry, type ResourceDefinition } from './resource-registry';
+import { PolicyService } from '../../common/services/policy.service.js';
+import type { AuthUser } from '../../common/types/auth.types.js';
+import { stripTags } from '../../common/utils/strip-tags.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { MediaService } from '../media/media.service.js';
+import { resourceRegistry, type ResourceDefinition } from './resource-registry.js';
 
 /**
  * Article HTML from the admin editor (news, projects, events). The public site renders it as

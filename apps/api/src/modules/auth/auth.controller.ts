@@ -10,19 +10,19 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { Throttle } from '../../common/decorators/throttle.decorator';
+import { Throttle } from '../../common/decorators/throttle.decorator.js';
 import type { Response } from 'express';
-import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { AuthGuard } from '../../common/guards/auth.guard';
-import type { AuthenticatedRequest, AuthUser } from '../../common/types/auth.types';
-import { AuthService } from './auth.service';
+import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
+import { AuthGuard } from '../../common/guards/auth.guard.js';
+import type { AuthenticatedRequest, AuthUser } from '../../common/types/auth.types.js';
+import { AuthService } from './auth.service.js';
 import {
   ChangePasswordDto,
   ForgotPasswordDto,
   LoginDto,
   ResetPasswordDto,
   UpdateProfileDto,
-} from './dto/auth.dto';
+} from './dto/auth.dto.js';
 
 @Controller('auth')
 export class AuthController {

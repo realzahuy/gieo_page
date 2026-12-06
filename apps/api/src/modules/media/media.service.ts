@@ -10,10 +10,10 @@ import {
 } from '@nestjs/common';
 import { isPagePublic } from '@gieo/database';
 import type { Response } from 'express';
-import type { AuthUser } from '../../common/types/auth.types';
-import { environment } from '../../config/environment';
-import { PrismaService } from '../../prisma/prisma.service';
-import { MediaStorage } from './media-storage';
+import type { AuthUser } from '../../common/types/auth.types.js';
+import { environment } from '../../config/environment.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { MediaStorage } from './media-storage.js';
 
 const types = {
   png: { mime: 'image/png', extension: '.png' },

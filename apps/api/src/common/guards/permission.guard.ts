@@ -1,7 +1,7 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { PERMISSION_KEY } from '../decorators/permissions.decorator';
-import type { AuthenticatedRequest } from '../types/auth.types';
+import { PERMISSION_KEY } from '../decorators/permissions.decorator.js';
+import type { AuthenticatedRequest } from '../types/auth.types.js';
 
 @Injectable()
 export class PermissionGuard implements CanActivate {

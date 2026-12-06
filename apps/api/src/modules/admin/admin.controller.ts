@@ -12,19 +12,19 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { AuthGuard } from '../../common/guards/auth.guard';
-import type { AuthUser } from '../../common/types/auth.types';
-import { AdminService } from './admin.service';
-import { OperationsService } from './operations.service';
-import { SiteSettingsService } from './site-settings.service';
+import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
+import { AuthGuard } from '../../common/guards/auth.guard.js';
+import type { AuthUser } from '../../common/types/auth.types.js';
+import { AdminService } from './admin.service.js';
+import { OperationsService } from './operations.service.js';
+import { SiteSettingsService } from './site-settings.service.js';
 import {
   AccountStatusDto,
   AssignRoleDto,
   CheckinDto,
   CreateAccountDto,
-} from './dto/operations.dto';
-import { AccountsService } from './accounts.service';
+} from './dto/operations.dto.js';
+import { AccountsService } from './accounts.service.js';
 
 @Controller('admin')
 @UseGuards(AuthGuard)

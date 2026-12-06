@@ -1,6 +1,6 @@
 import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { createPrismaAdapter, PrismaClient } from '@gieo/database';
-import { environment } from '../config/environment';
+import { environment } from '../config/environment.js';
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {

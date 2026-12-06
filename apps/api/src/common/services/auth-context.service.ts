@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import type { AuthUser } from '../types/auth.types';
-import { SecurityService } from './security.service';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import type { AuthUser } from '../types/auth.types.js';
+import { SecurityService } from './security.service.js';
 
 @Injectable()
 export class AuthContextService {

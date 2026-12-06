@@ -6,11 +6,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ScopeType } from '@gieo/database';
-import { PolicyService } from '../../common/services/policy.service';
-import { SecurityService } from '../../common/services/security.service';
-import type { AuthUser } from '../../common/types/auth.types';
-import { PrismaService } from '../../prisma/prisma.service';
-import type { AssignRoleDto, CheckinDto } from './dto/operations.dto';
+import { PolicyService } from '../../common/services/policy.service.js';
+import { SecurityService } from '../../common/services/security.service.js';
+import type { AuthUser } from '../../common/types/auth.types.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import type { AssignRoleDto, CheckinDto } from './dto/operations.dto.js';
 
 /** `page` (from 1) and `limit` (1–100, default 20) of a list request. */
 function paging(query: Record<string, string>) {

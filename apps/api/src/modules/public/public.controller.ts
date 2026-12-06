@@ -10,9 +10,9 @@ import {
 } from '@nestjs/common';
 import { ApiQuery } from '@nestjs/swagger';
 import { isPageSlug } from '@gieo/database';
-import { Throttle } from '../../common/decorators/throttle.decorator';
-import { ContactDto, EventRegistrationDto } from './dto/public.dto';
-import { PublicService } from './public.service';
+import { Throttle } from '../../common/decorators/throttle.decorator.js';
+import { ContactDto, EventRegistrationDto } from './dto/public.dto.js';
+import { PublicService } from './public.service.js';
 
 @Controller('public')
 export class PublicController {

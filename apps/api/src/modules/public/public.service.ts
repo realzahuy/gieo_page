@@ -15,11 +15,11 @@ import {
 } from '@gieo/database';
 import { isUUID } from 'class-validator';
 import * as QRCode from 'qrcode';
-import { SecurityService } from '../../common/services/security.service';
-import { MailerService } from '../../common/services/mailer.service';
-import { environment } from '../../config/environment';
-import { PrismaService } from '../../prisma/prisma.service';
-import type { ContactDto, EventRegistrationDto } from './dto/public.dto';
+import { SecurityService } from '../../common/services/security.service.js';
+import { MailerService } from '../../common/services/mailer.service.js';
+import { environment } from '../../config/environment.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import type { ContactDto, EventRegistrationDto } from './dto/public.dto.js';
 
 const legacyProjectFields = new Map([
   ['heritage', 'Di sản văn hóa'],

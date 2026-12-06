@@ -13,10 +13,10 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { memoryStorage } from 'multer';
-import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { AuthGuard, OptionalAuthGuard } from '../../common/guards/auth.guard';
-import type { AuthUser } from '../../common/types/auth.types';
-import { MediaService } from './media.service';
+import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
+import { AuthGuard, OptionalAuthGuard } from '../../common/guards/auth.guard.js';
+import type { AuthUser } from '../../common/types/auth.types.js';
+import { MediaService } from './media.service.js';
 
 const uploadOptions = {
   storage: memoryStorage(),

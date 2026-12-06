@@ -6,10 +6,10 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { isAllowedOrigin } from '../../config/environment';
-import { AuthContextService } from '../services/auth-context.service';
-import { SecurityService } from '../services/security.service';
-import type { AuthenticatedRequest } from '../types/auth.types';
+import { isAllowedOrigin } from '../../config/environment.js';
+import { AuthContextService } from '../services/auth-context.service.js';
+import { SecurityService } from '../services/security.service.js';
+import type { AuthenticatedRequest } from '../types/auth.types.js';
 
 @Injectable()
 export class AuthGuard implements CanActivate {

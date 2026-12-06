@@ -7,12 +7,12 @@ import {
 } from '@nestjs/common';
 import { ScopeType, TokenType } from '@gieo/database';
 import argon2 from 'argon2';
-import { MailerService } from '../../common/services/mailer.service';
-import { SecurityService } from '../../common/services/security.service';
-import type { AuthUser } from '../../common/types/auth.types';
-import { environment } from '../../config/environment';
-import { PrismaService } from '../../prisma/prisma.service';
-import type { CreateAccountDto } from './dto/operations.dto';
+import { MailerService } from '../../common/services/mailer.service.js';
+import { SecurityService } from '../../common/services/security.service.js';
+import type { AuthUser } from '../../common/types/auth.types.js';
+import { environment } from '../../config/environment.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import type { CreateAccountDto } from './dto/operations.dto.js';
 
 /** How long the "set your password" link of a new account stays valid. */
 const INVITE_HOURS = 72;

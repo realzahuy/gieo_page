@@ -61,6 +61,15 @@ export async function serverApi<T>(path: string, cookieHeader = ''): Promise<T> 
     cache: 'no-store',
     headers: cookieHeader ? { Cookie: cookieHeader } : {},
   });
+  // A crashed or misrouted API answers with an HTML/text page; report its status, not a JSON SyntaxError.
+  if (!(response.headers.get('content-type') ?? '').includes('application/json')) {
+    const text = await response.text();
+    throw new ApiError(
+      response.status,
+      'API_UNAVAILABLE',
+      `API ${path} trả về ${response.status} không phải JSON: ${text.slice(0, 120)}`,
+    );
+  }
   const data = await response.json();
   if (!response.ok) {
     const detail = data as { code?: string; message?: string };

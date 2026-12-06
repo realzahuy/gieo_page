@@ -16,8 +16,14 @@ const nextConfig: NextConfig = {
       '',
     );
     const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/u, '');
-    // Shared-domain deployments route /api/v1 at the Vercel project level.
-    if (process.env.GIEO_API_SERVICE_URL || (site && api === site + '/api/v1')) return [];
+    // Shared-domain deployments route /api/v1 at the Vercel project level. On Vercel a rewrite
+    // to this deployment's own /api/v1 would proxy Next back into itself (infinite loop).
+    if (
+      process.env.VERCEL ||
+      process.env.GIEO_API_SERVICE_URL ||
+      (site && api === site + '/api/v1')
+    )
+      return [];
 
     return {
       beforeFiles: [

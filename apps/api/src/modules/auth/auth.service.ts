@@ -8,19 +8,19 @@ import {
 import { TokenType } from '@gieo/database';
 import argon2 from 'argon2';
 import type { CookieOptions, Response } from 'express';
-import { environment } from '../../config/environment';
-import { AuthContextService } from '../../common/services/auth-context.service';
-import { MailerService } from '../../common/services/mailer.service';
-import { SecurityService } from '../../common/services/security.service';
-import type { AuthUser } from '../../common/types/auth.types';
-import { PrismaService } from '../../prisma/prisma.service';
+import { environment } from '../../config/environment.js';
+import { AuthContextService } from '../../common/services/auth-context.service.js';
+import { MailerService } from '../../common/services/mailer.service.js';
+import { SecurityService } from '../../common/services/security.service.js';
+import type { AuthUser } from '../../common/types/auth.types.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
 import type {
   ChangePasswordDto,
   ForgotPasswordDto,
   LoginDto,
   ResetPasswordDto,
   UpdateProfileDto,
-} from './dto/auth.dto';
+} from './dto/auth.dto.js';
 
 @Injectable()
 export class AuthService {

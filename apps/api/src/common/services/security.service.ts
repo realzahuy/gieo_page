@@ -6,7 +6,7 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { environment } from '../../config/environment';
+import { environment } from '../../config/environment.js';
 
 @Injectable()
 export class SecurityService {

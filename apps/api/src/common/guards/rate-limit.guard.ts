@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
-import { RATE_LIMIT_KEY } from '../decorators/throttle.decorator';
+import { RATE_LIMIT_KEY } from '../decorators/throttle.decorator.js';
 
 type Window = { count: number; expiresAt: number };
 

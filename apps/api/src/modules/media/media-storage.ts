@@ -1,6 +1,6 @@
 import { S3Client } from '@aws-sdk/client-s3';
 import { Injectable, type OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
-import { type ObjectStorage, S3ObjectStorage } from './object-storage';
+import { type ObjectStorage, S3ObjectStorage } from './object-storage.js';
 
 function required(name: string) {
   const value = process.env[name]?.trim();

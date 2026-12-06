@@ -2,6 +2,8 @@ module.exports = {
   rootDir: '.',
   testEnvironment: 'node',
   extensionsToTreatAsEsm: ['.ts'],
+  // Source imports use .js extensions (ESM); map them back to the .ts files under test.
+  moduleNameMapper: { '^(\\.{1,2}/.*)\\.js$': '$1' },
   testRegex: ['.*\\.spec\\.ts$', '.*\\.integration-spec\\.ts$', '.*\\.e2e-spec\\.ts$'],
   transform: {
     '^.+\\.ts$': ['ts-jest', { tsconfig: 'tsconfig.jest.json', useESM: true, diagnostics: false }],

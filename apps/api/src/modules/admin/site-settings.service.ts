@@ -4,10 +4,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { AuthUser } from '../../common/types/auth.types';
-import { stripTags } from '../../common/utils/strip-tags';
-import { PrismaService } from '../../prisma/prisma.service';
-import { MediaService } from '../media/media.service';
+import type { AuthUser } from '../../common/types/auth.types.js';
+import { stripTags } from '../../common/utils/strip-tags.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { MediaService } from '../media/media.service.js';
 
 const contactKeys = ['address', 'hotline', 'email', 'website', 'fanpage', 'tiktok', 'youtube'];
 const colorKeys = [
