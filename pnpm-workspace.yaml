@@ -2,6 +2,9 @@ packages:
   - 'apps/*'
   - 'packages/*'
 
+# Flat node_modules (no symlinks) so Vercel's function bundler can trace every dependency.
+nodeLinker: hoisted
+
 allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true
