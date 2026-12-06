@@ -56,7 +56,7 @@ const feed = z.strictObject({
   hidden,
 });
 
-/** Closing invitation band. Links to `/register` are hidden while registration is closed. */
+/** Closing invitation band. */
 const cta = z.strictObject({
   eyebrow: optional,
   title: required,

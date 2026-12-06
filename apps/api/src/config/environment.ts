@@ -24,7 +24,7 @@ const webOrigins = (process.env.WEB_ORIGIN ?? 'http://localhost:3000')
 export const environment = {
   nodeEnv: process.env.NODE_ENV ?? 'development',
   databaseUrl: required('DATABASE_URL'),
-  port: Number(process.env.API_PORT ?? 4000),
+  port: Number(process.env.PORT ?? process.env.API_PORT ?? 4000),
   webOrigin: webOrigins[0] ?? 'http://localhost:3000',
   webOrigins,
   sessionSecret: required('SESSION_SECRET'),

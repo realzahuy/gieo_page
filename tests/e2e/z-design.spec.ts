@@ -17,9 +17,7 @@ test('public and auth templates are fluid at every requested viewport', async ({
     '/contact',
     '/search',
     '/login',
-    '/register',
     '/forgot-password',
-    '/verify-email',
     '/missing-design-page',
   ];
   for (const route of routes) {

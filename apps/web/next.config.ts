@@ -1,26 +1,5 @@
 import type { NextConfig } from 'next';
 
-const legacyRoutes: Record<string, string> = {
-  '/gioi-thieu': '/about',
-  '/du-an/:path*': '/projects/:path*',
-  '/thanh-vien/:path*': '/members/:path*',
-  '/tin-tuc/:path*': '/news/:path*',
-  '/su-kien/:path*': '/events/:path*',
-  '/lien-he': '/contact',
-  '/tim-kiem': '/search',
-  '/dang-nhap': '/login',
-  '/quen-mat-khau': '/forgot-password',
-  '/admin/du-an/:path*': '/admin/projects/:path*',
-  '/admin/su-kien/:path*': '/admin/events/:path*',
-  '/admin/tin-tuc/:path*': '/admin/news/:path*',
-  '/admin/mang-luoi/:path*': '/admin/network/:path*',
-  '/admin/doi-tac/:path*': '/admin/partners/:path*',
-  '/admin/lien-he/:path*': '/admin/contact/:path*',
-  '/admin/bao-cao/:path*': '/admin/reports/:path*',
-  '/admin/phan-quyen/:path*': '/admin/access/:path*',
-  '/admin/cai-dat/:path*': '/admin/settings/:path*',
-};
-
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
   poweredByHeader: false,
@@ -31,18 +10,15 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react'],
   },
-  async redirects() {
-    return Object.entries(legacyRoutes).map(([source, destination]) => ({
-      source,
-      destination,
-      permanent: true,
-    }));
-  },
   async rewrites() {
     const api = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1').replace(
       /\/+$/u,
       '',
     );
+    const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/u, '');
+    // Shared-domain deployments route /api/v1 at the Vercel project level.
+    if (process.env.GIEO_API_SERVICE_URL || (site && api === site + '/api/v1')) return [];
+
     return {
       beforeFiles: [
         // The browser calls the API through this origin (see apiOrigin in lib/api.ts).

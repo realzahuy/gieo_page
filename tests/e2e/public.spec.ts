@@ -80,22 +80,6 @@ test('contact form saves a request and admin can mark it as responded', async ({
   }
 });
 
-test('legacy Vietnamese routes redirect to their English equivalents', async ({ page }) => {
-  await page.goto('/du-an');
-  expect(new URL(page.url()).pathname).toBe('/projects');
-  await page.goto('/dang-nhap');
-  expect(new URL(page.url()).pathname).toBe('/login');
-  await page.goto('/lien-he');
-  expect(new URL(page.url()).pathname).toBe('/contact');
-});
-
-test('legal registration gate is real and no mock form appears', async ({ page }) => {
-  await page.goto('/register');
-  await expect(page.getByRole('heading', { name: 'Đăng ký chưa được mở' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Liên hệ GIEO' })).toHaveAttribute('href', '/contact');
-  await expect(page.getByRole('button', { name: 'Tạo tài khoản' })).toHaveCount(0);
-});
-
 test('header hides login/join clutter and expands search inline', async ({ page }) => {
   await page.goto('/');
   const header = page.locator('header[data-site-header]');

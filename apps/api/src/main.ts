@@ -54,8 +54,9 @@ async function bootstrap() {
     );
     SwaggerModule.setup('api/v1/docs', app, document);
   }
-  await app.listen(environment.port, '127.0.0.1');
-  console.log(`GIEO API listening at http://127.0.0.1:${environment.port}/api/v1`);
+  const host = environment.isProduction ? '0.0.0.0' : '127.0.0.1';
+  await app.listen(environment.port, host);
+  console.log(`GIEO API listening at http://${host}:${environment.port}/api/v1`);
 }
 
 void bootstrap();
