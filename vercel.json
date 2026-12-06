@@ -16,8 +16,9 @@
     "api": {
       "root": "apps/api",
       "framework": "nestjs",
+      "entrypoint": "src/main.ts",
       "installCommand": "corepack pnpm install --frozen-lockfile --prod=false",
-      "buildCommand": "pnpm --filter @gieo/database build && pnpm --filter @gieo/api build"
+      "buildCommand": "pnpm --filter @gieo/database build"
     }
   },
   "rewrites": [
